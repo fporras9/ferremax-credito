@@ -6,16 +6,16 @@ import { Suspense } from "react"
 
 import { CargandoDetalle } from "@/components/tablero/cargando-detalle"
 import { DetalleDesdeRuta } from "@/components/tablero/detalle-desde-ruta"
-import { obtenerPedido, obtenerIdsDePedidos } from "@/lib/datos"
+import { idsParaPrerender, obtenerPedido } from "@/lib/datos"
 
 export async function generateStaticParams() {
-  return (await obtenerIdsDePedidos()).map((id) => ({ id }))
+  return idsParaPrerender()
 }
 
 export async function generateMetadata({ params }: PageProps<"/pedido/[id]">): Promise<Metadata> {
   const { id } = await params
-  const pedido = await obtenerPedido(id)
-  // Los pedidos creados viven en el navegador: el servidor solo conoce su número.
+  const pedido = await obtenerPedido(id).catch(() => null)
+  // Si la base no responde o el pedido no existe, el título solo lleva el número.
   return { title: pedido ? `${pedido.id} · ${pedido.cliente} · Ferremax` : `Pedido ${id} · Ferremax` }
 }
 

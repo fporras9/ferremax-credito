@@ -1,15 +1,15 @@
 "use client"
 
-// Muestra las tablas como están AHORA en la memoria de la página.
+// Muestra las tablas como están AHORA en la base de datos.
 // Si apruebas un pedido en el tablero y vuelves aquí, aparece una fila nueva en «aprobaciones».
-// Si recargas, vuelve a como empezó.
+// Si recargas, sigue ahí.
 
 import Link from "next/link"
 
 import { Pendiente } from "@/components/tablero/marcas"
 import { millones } from "@/lib/formato"
-import { useTablas } from "@/lib/memoria"
-import { TABLAS_INICIALES, USUARIO_ACTUAL } from "@/lib/tablas"
+import { useTablas } from "@/lib/en-pantalla"
+import { USUARIO_ACTUAL } from "@/lib/tablas"
 import { cn } from "@/lib/utils"
 
 const INDICE = [
@@ -25,6 +25,11 @@ export function VerTablas() {
   const t = useTablas()
   const nombreCliente = (id: string) => t.clientes.find((c) => c.id === id)?.nombre ?? "—"
   const nombreUsuario = (id: string) => t.usuarios.find((u) => u.id === id)?.nombre ?? "—"
+  // Un cliente nuevo llega con «Agregar pedido»: todos sus pedidos son del prototipo.
+  const clienteNuevo = (id: string) => {
+    const suyos = t.pedidos.filter((p) => p.clienteId === id)
+    return suyos.length > 0 && suyos.every((p) => p.origen === "prototipo")
+  }
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-10 px-4 py-6 md:px-6">
@@ -33,11 +38,11 @@ export function VerTablas() {
           <h1 className="text-xl font-semibold tracking-tight">Datos</h1>
           <p className="max-w-3xl text-sm text-muted-foreground">
             Todo lo que ves en el tablero sale de estas 4 tablas. Cada dato vive en un solo lugar: el cupo está en
-            «clientes», no en cada pedido. Hoy viven en la memoria de la página: si recargas, vuelven a como empezaron.
+            «clientes», no en cada pedido. Viven en la base de datos: lo que cambies se queda aunque recargues.
           </p>
           <p className="mt-1 flex items-center gap-2 text-xs">
-            <span className="inline-block size-3 rounded-[2px] border bg-aprobado-fondo" /> Filas que agregaste tú en esta
-            visita. Se borran al recargar.
+            <span className="inline-block size-3 rounded-[2px] border bg-aprobado-fondo" /> Filas que se agregaron con el
+            prototipo. Quedan guardadas en la base.
           </p>
         </div>
         <nav aria-label="En esta página" className="flex flex-wrap gap-2">
@@ -74,7 +79,7 @@ export function VerTablas() {
 
       <Tabla
         id="usuarios"
-        archivo="src/lib/tablas/usuarios.ts"
+        archivo="base de datos · public.usuarios"
         bajada="Quién usa el sistema y decide."
         columnas={["id", "nombre", "rol", "aprueba"]}
         filas={t.usuarios.map((u) => ({
@@ -93,12 +98,12 @@ export function VerTablas() {
 
       <Tabla
         id="clientes"
-        archivo="src/lib/tablas/clientes.ts"
+        archivo="base de datos · public.clientes"
         bajada="El maestro de clientes. Cada cliente aparece una vez, aunque tenga muchos pedidos."
         columnas={["id", "nombre", "cupo", "plazoDias", "tieneNit", "carteraVencida", "abiertosFuera"]}
         filas={t.clientes.map((c) => ({
           id: c.id,
-          nuevo: !TABLAS_INICIALES.clientes.some((x) => x.id === c.id),
+          nuevo: clienteNuevo(c.id),
           celdas: [
             <Id key="id" id={c.id} />,
             c.nombre,
@@ -113,7 +118,7 @@ export function VerTablas() {
 
       <Tabla
         id="pedidos"
-        archivo="src/lib/tablas/pedidos.ts"
+        archivo="base de datos · public.pedidos"
         bajada="Cada pedido a crédito. clienteId dice de quién es: de ahí salen cupo, plazo, NIT y cartera."
         columnas={["id", "clienteId", "sede", "valor", "horasEsperando", "mensajeEnviado"]}
         filas={t.pedidos.map((p) => ({
@@ -134,7 +139,7 @@ export function VerTablas() {
 
       <Tabla
         id="aprobaciones"
-        archivo="src/lib/tablas/aprobaciones.ts"
+        archivo="base de datos · public.aprobaciones"
         bajada="Una fila cada vez que alguien aprueba o rechaza. Arrastra una tarjeta en el tablero y vuelve aquí."
         columnas={["id", "pedidoId", "usuarioId", "decision", "fecha"]}
         vacia="Todavía nadie ha decidido nada. Aprueba o rechaza un pedido en el tablero y aparecerá aquí."
@@ -173,8 +178,7 @@ export function VerTablas() {
           ))}
         </ul>
         <Pendiente>
-          los tableros no están construidos: en el prototipo las aprobaciones se borran al recargar, así que no hay
-          historia que mirar.
+          los tableros no están construidos todavía.
         </Pendiente>
       </section>
     </div>

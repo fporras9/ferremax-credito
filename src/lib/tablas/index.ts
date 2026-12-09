@@ -5,10 +5,12 @@
 // Un cliente tiene muchos pedidos. Un pedido tiene como mucho una aprobación.
 // Cada aprobación la hizo un usuario.
 
-import { APROBACIONES, type Aprobacion, type Decision } from "./aprobaciones"
-import { CLIENTES, type Cliente } from "./clientes"
-import { PEDIDOS, type Pedido, type Sede } from "./pedidos"
-import { USUARIOS, type Usuario } from "./usuarios"
+// Los datos viven en la base de datos. Estos archivos solo traen la forma de cada fila.
+
+import type { Aprobacion, Decision } from "./aprobaciones"
+import type { Cliente } from "./clientes"
+import type { Pedido, Sede } from "./pedidos"
+import type { Usuario } from "./usuarios"
 
 export type { Aprobacion, Cliente, Decision, Pedido, Sede, Usuario }
 export { SEDES } from "./pedidos"
@@ -21,12 +23,14 @@ export type Tablas = {
   aprobaciones: Aprobacion[]
 }
 
-/** Cómo empiezan las tablas. En el prototipo, recargar la página vuelve aquí. */
-export const TABLAS_INICIALES: Tablas = {
-  usuarios: USUARIOS,
-  clientes: CLIENTES,
-  pedidos: PEDIDOS,
-  aprobaciones: APROBACIONES,
+/** Las tablas vacías: lo que hay antes de leer la base. */
+export const TABLAS_VACIAS: Tablas = { usuarios: [], clientes: [], pedidos: [], aprobaciones: [] }
+
+/** Lo nuevo que trae «Agregar pedido»: un pedido y, si el cliente es nuevo, también el cliente. Los id los pone la base. */
+export type FilasNuevas = {
+  /** null = el pedido es de un cliente que ya existe (pedido.clienteId). */
+  cliente: Omit<Cliente, "id"> | null
+  pedido: Omit<Pedido, "id">
 }
 
 /** Un pedido con los datos de su cliente y su aprobación: lo que necesitan las reglas y la pantalla. */
@@ -86,12 +90,4 @@ export function completar(pedido: Pedido, t: Tablas): PedidoCompleto {
 
 export function pedidosCompletos(t: Tablas): PedidoCompleto[] {
   return t.pedidos.map((p) => completar(p, t))
-}
-
-/** Siguiente id libre con un prefijo: N-001, C-013… */
-export function siguienteId(prefijo: string, ids: string[], desde = 0) {
-  const mayor = ids
-    .filter((id) => id.startsWith(`${prefijo}-`))
-    .reduce((m, id) => Math.max(m, Number(id.slice(prefijo.length + 1)) || 0), desde)
-  return `${prefijo}-${String(mayor + 1).padStart(3, "0")}`
 }

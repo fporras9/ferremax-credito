@@ -2,7 +2,7 @@
 
 Un tablero para aprobar pedidos a crédito. Muestra quién tiene que aprobar cada pedido, en qué paso va y por qué.
 
-**Es un prototipo.** No tiene base de datos. Puedes mover tarjetas, aprobar, rechazar y crear pedidos, pero **si recargas la página, todo vuelve al inicio**. Es a propósito.
+**Es un prototipo, con base de datos.** Los datos son de ejemplo, pero viven en una base de datos (Supabase): lo que muevas, apruebes, rechaces o crees **se queda aunque recargues la página**.
 
 ## Cómo tenerlo en tu computador
 
@@ -49,6 +49,8 @@ npm install
 npm run dev
 ```
 
+Antes de `npm run dev`, crea el archivo `.env.local` con las claves de tu proyecto de Supabase (ver «La base de datos» más abajo).
+
 Abre <http://localhost:3000>. `npm install` solo se hace la primera vez.
 
 ### 4. Guarda tus cambios en tu GitHub
@@ -79,34 +81,48 @@ Se sube a tu copia, no al original.
 clientes 1 ──< pedidos 1 ──o aprobaciones >── 1 usuarios
 ```
 
-| Tabla | Qué guarda | Archivo |
+| Tabla | Qué guarda | Tipo en el código |
 |---|---|---|
 | `usuarios` | Quién decide: Sandra, Marcela, Andrés. | [src/lib/tablas/usuarios.ts](src/lib/tablas/usuarios.ts) |
 | `clientes` | Cupo, plazo, NIT, cartera vencida. Un cliente, una fila. | [src/lib/tablas/clientes.ts](src/lib/tablas/clientes.ts) |
 | `pedidos` | Cada pedido, con `clienteId` para saber de quién es. | [src/lib/tablas/pedidos.ts](src/lib/tablas/pedidos.ts) |
 | `aprobaciones` | Quién aprobó o rechazó qué pedido, y cuándo. Empieza vacía. | [src/lib/tablas/aprobaciones.ts](src/lib/tablas/aprobaciones.ts) |
 
-Todos los datos son inventados.
+Los datos viven en la base (`public.usuarios`, `public.clientes`…). Los archivos de `src/lib/tablas/` solo dicen la forma de cada fila. Todos los datos son inventados.
 
 ## Dónde está cada cosa
 
 ```
 src/
   lib/
-    tablas/        ← las 4 tablas, con datos de ejemplo
-    memoria.ts     ← donde viven los cambios mientras la página está abierta
-    datos.ts       ← lo que el servidor lee para armar las páginas
+    tablas/        ← la forma de las 4 tablas (solo tipos)
+    base.ts        ← la conexión con la base (solo servidor) y la traducción snake_case ↔ camelCase
+    datos.ts       ← lo que el servidor lee de la base para armar las páginas (con caché)
+    acciones.ts    ← lo que cambia una persona: aprobar, cartera, mensaje, crear pedido (Server Actions)
+    en-pantalla.tsx ← las tablas en el navegador: useTablas() y el «Guardando…»
     reglas.ts      ← las reglas del brief (quién aprueba, qué falta)
     tablero.ts     ← en qué columna cae cada pedido
   app/             ← las páginas: /, /datos, /reglas, /pedido/[id], /pedido/nuevo
   components/      ← lo que se ve
 ```
 
-## Cuando llegue la base de datos
+## La base de datos
 
-Solo cambian dos archivos:
+Las 4 tablas viven en Supabase. Se crean con [supabase/migrations/001_primeras_tablas.sql](supabase/migrations/001_primeras_tablas.sql) (Supabase → SQL Editor → Run).
 
-- `src/lib/memoria.ts`: cada acción (aprobar, crear pedido…) escribe en la base de datos en vez de en la memoria.
-- `src/lib/datos.ts`: lee de la base de datos en vez de los archivos de ejemplo.
+Las claves van en `.env.local`, que no se sube a GitHub:
 
-Las tablas ya tienen la forma que tendrán en la base de datos. Las pantallas y las reglas no cambian. Ahí, lo que muevas se queda aunque recargues.
+```
+SUPABASE_URL=https://TU-PROYECTO.supabase.co
+SUPABASE_SECRET_KEY=sb_secret_...
+```
+
+La clave es la **secreta** (Supabase → Project Settings → API Keys → Secret keys), no la «publishable». Solo la usa el servidor: el navegador nunca habla directo con la base.
+
+Qué cambió al conectarla:
+
+- `src/lib/acciones.ts`: cada acción (aprobar, rechazar, cartera vencida, mensaje enviado, crear pedido) escribe en la base. Antes de guardar una decisión, el servidor revisa las mismas reglas del tablero.
+- `src/lib/datos.ts`: lee las 4 tablas de la base, con caché. Cada acción limpia esa caché, así lo nuevo se ve sin recargar.
+- Los id nuevos (E-013, C-013, A-001) y la fecha de cada decisión los pone la base. Un pedido solo se decide una vez.
+
+Las pantallas y las reglas no cambiaron. Lo que muevas se queda aunque recargues.

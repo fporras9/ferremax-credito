@@ -52,10 +52,10 @@ export function Encabezado() {
         <div className="ml-auto flex items-center gap-3">
           <span
             className="hidden rounded-[4px] border border-dashed border-foreground/40 px-1.5 py-0.5 text-[11px] leading-tight sm:inline-block"
-            title="No hay base de datos: los cambios viven en la memoria de la página."
+            title="Los datos viven en una base de datos: lo que cambies se queda aunque recargues."
           >
-            <span className="block font-medium">Prototipo · sin base de datos</span>
-            <span className="block text-muted-foreground">Al recargar, todo vuelve al inicio</span>
+            <span className="block font-medium">Con base de datos · datos de ejemplo</span>
+            <span className="block text-muted-foreground">Lo que cambies se queda al recargar</span>
           </span>
           <span className="flex items-center gap-2 text-sm">
             <Avatar persona={PERSONAS.sandra} className="border-0" />

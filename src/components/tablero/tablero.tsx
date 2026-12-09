@@ -17,7 +17,7 @@ import { useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { millones } from "@/lib/formato"
-import { acciones, useTablas } from "@/lib/memoria"
+import { useAcciones, useGuardando, useTablas } from "@/lib/en-pantalla"
 import { puedeMover, sePuedeArrastrar } from "@/lib/movimientos"
 import {
   armarTablero,
@@ -31,10 +31,10 @@ import {
   type Filtro,
   type Tarjeta,
 } from "@/lib/tablero"
-import { pedidosCompletos, SEDES } from "@/lib/tablas"
+import { pedidosCompletos, SEDES, type Decision } from "@/lib/tablas"
 import { cn } from "@/lib/utils"
 
-import { Avatar, Avatares, Chip, EtiquetaEstado, Leyenda, Pendiente, QuienDecide } from "./marcas"
+import { Avatar, Avatares, Chip, EtiquetaEstado, Guardando, Leyenda, Pendiente, QuienDecide } from "./marcas"
 
 // Mouse: arrastra después de moverse 6 px (un clic normal abre la tarjeta).
 // Teclado: Espacio arrastra, flechas mueven, Espacio suelta, Escape cancela. Enter abre la tarjeta.
@@ -67,7 +67,8 @@ export function Tablero({ filtro, creado = null }: { filtro: Filtro; creado?: st
   const pedidos = pedidosCompletos(tablas)
   const { tablero, conteo, siguiente, todas } = armarTablero(pedidos, filtro)
   const creados = pedidos.filter((p) => p.origen === "prototipo").length
-  const decidir = acciones.decidir
+  const { decidir } = useAcciones()
+  const guardando = useGuardando()
   const porId = new Map(todas.map((t) => [t.pedido.id, t]))
 
   const [aviso, setAviso] = useState<Aviso | null>(null)
@@ -79,6 +80,19 @@ export function Tablero({ filtro, creado = null }: { filtro: Filtro; creado?: st
     const t = setTimeout(() => setAviso(null), 4500)
     return () => clearTimeout(t)
   }, [aviso])
+
+  // La tarjeta ya se ve en la columna nueva con «Guardando…». El aviso sale cuando la base contesta.
+  async function guardarDecision(t: Tarjeta, d: Decision) {
+    const r = await decidir(t.pedido.id, d)
+    if (r.ok) {
+      setAviso({
+        tipo: "ok",
+        texto: d === "aprobado" ? `✓ ${t.pedido.id} aprobado. Entró a la cola de ${t.pedido.sede}.` : `✕ ${t.pedido.id} rechazado.`,
+      })
+    } else {
+      setAviso({ tipo: "no", texto: `${t.pedido.id}: ${r.mensaje}` })
+    }
+  }
 
   const cambiarFiltro = (f: Filtro) => router.replace(f === "todos" ? "/" : `/?le-toca=${f}`, { scroll: false })
 
@@ -129,7 +143,7 @@ export function Tablero({ filtro, creado = null }: { filtro: Filtro; creado?: st
           if (evento.canceled) return
           const { source, target } = evento.operation
           const t = source ? porId.get(String(source.id)) : undefined
-          if (!t || !target) return
+          if (!t || !target || guardando.has(t.pedido.id)) return
           const destino = target.id as ColumnaId
           if (destino === t.columna) return
 
@@ -139,8 +153,7 @@ export function Tablero({ filtro, creado = null }: { filtro: Filtro; creado?: st
           } else if (m.decision === "rechazado") {
             setPorRechazar(t)
           } else {
-            decidir(t.pedido.id, "aprobado")
-            setAviso({ tipo: "ok", texto: `✓ ${t.pedido.id} aprobado. Entró a la cola de ${t.pedido.sede}.` })
+            guardarDecision(t, "aprobado")
           }
         }}
       >
@@ -155,6 +168,7 @@ export function Tablero({ filtro, creado = null }: { filtro: Filtro; creado?: st
                 filtrado={filtro !== "todos" && (col.id === "falta-dato" || col.id === "aprobar")}
                 acabaDeArrastrar={() => Date.now() - ultimoArrastre.current < 400}
                 destacado={creado}
+                guardando={guardando}
               />
             ))}
           </div>
@@ -165,9 +179,8 @@ export function Tablero({ filtro, creado = null }: { filtro: Filtro; creado?: st
         tarjeta={porRechazar}
         onCancelar={() => setPorRechazar(null)}
         onConfirmar={(t) => {
-          decidir(t.pedido.id, "rechazado")
           setPorRechazar(null)
-          setAviso({ tipo: "ok", texto: `✕ ${t.pedido.id} rechazado.` })
+          guardarDecision(t, "rechazado")
         }}
       />
 
@@ -256,6 +269,7 @@ function ColumnaTablero({
   filtrado,
   acabaDeArrastrar,
   destacado,
+  guardando,
 }: {
   columna: Columna
   tarjetas: Tarjeta[]
@@ -263,6 +277,7 @@ function ColumnaTablero({
   filtrado: boolean
   acabaDeArrastrar: () => boolean
   destacado: string | null
+  guardando: ReadonlySet<string>
 }) {
   const { ref, isDropTarget } = useDroppable({ id: columna.id })
   const { source } = useDragOperation()
@@ -322,14 +337,26 @@ function ColumnaTablero({
                 Cola de {sede} <span className="font-mono font-normal">({lista.length})</span>
               </p>
               {lista.map((t) => (
-                <TarjetaPedido key={t.pedido.id} tarjeta={t} acabaDeArrastrar={acabaDeArrastrar} destacada={t.pedido.id === destacado} />
+                <TarjetaPedido
+                  key={t.pedido.id}
+                  tarjeta={t}
+                  acabaDeArrastrar={acabaDeArrastrar}
+                  destacada={t.pedido.id === destacado}
+                  guardando={guardando.has(t.pedido.id) || guardando.has(t.pedido.clienteId)}
+                />
               ))}
             </div>
           )
         })
       ) : (
         tarjetas.map((t) => (
-          <TarjetaPedido key={t.pedido.id} tarjeta={t} acabaDeArrastrar={acabaDeArrastrar} destacada={t.pedido.id === destacado} />
+          <TarjetaPedido
+            key={t.pedido.id}
+            tarjeta={t}
+            acabaDeArrastrar={acabaDeArrastrar}
+            destacada={t.pedido.id === destacado}
+            guardando={guardando.has(t.pedido.id) || guardando.has(t.pedido.clienteId)}
+          />
         ))
       )}
     </section>
@@ -342,13 +369,16 @@ function TarjetaPedido({
   tarjeta,
   acabaDeArrastrar,
   destacada = false,
+  guardando = false,
 }: {
   tarjeta: Tarjeta
   acabaDeArrastrar: () => boolean
   destacada?: boolean
+  /** La base todavía no confirma el cambio: no se arrastra ni se abre. */
+  guardando?: boolean
 }) {
   const { pedido, estado, motivos, accion, columna, responsable } = tarjeta
-  const arrastrable = sePuedeArrastrar(tarjeta)
+  const arrastrable = sePuedeArrastrar(tarjeta) && !guardando
   const { ref, isDragging } = useDraggable({ id: pedido.id, disabled: !arrastrable })
   const enCurso = responsable !== null
   const leToca = responsable ? RESPONSABLES[responsable] : null
@@ -365,8 +395,9 @@ function TarjetaPedido({
         data-pedido={pedido.id}
         onClick={(e) => {
           // Al terminar de arrastrar, el navegador dispara un clic: no abrir el modal.
-          if (acabaDeArrastrar()) e.preventDefault()
+          if (acabaDeArrastrar() || guardando) e.preventDefault()
         }}
+        aria-busy={guardando || undefined}
         className={cn(
           "block space-y-2 rounded-[4px] border bg-card p-3 shadow-xs transition-colors select-none hover:border-foreground/40 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
           arrastrable && "cursor-grab active:cursor-grabbing",
@@ -374,6 +405,7 @@ function TarjetaPedido({
           esMia && "bg-mia",
           destacada && "ring-2 ring-foreground ring-offset-2",
           columna === "rechazado" && "opacity-80",
+          guardando && "cursor-progress border-dashed",
         )}
       >
         <div className="flex items-start justify-between gap-2">
@@ -382,7 +414,7 @@ function TarjetaPedido({
             <span className="font-mono text-sm font-semibold">{pedido.id}</span>
             {pedido.origen === "prototipo" && <span className="ml-1 rounded-[4px] bg-foreground px-1 text-[10px] font-medium text-background">Nuevo</span>}
           </span>
-          <EtiquetaEstado estado={estado} corto />
+          {guardando ? <Guardando /> : <EtiquetaEstado estado={estado} corto />}
         </div>
 
         <div>

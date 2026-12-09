@@ -1,8 +1,7 @@
 // Formulario «Agregar pedido». Lógica pura, sin React.
 // Un pedido nuevo es una fila en «pedidos». Si el cliente no existe, también es una fila en «clientes».
 
-import type { FilasNuevas } from "./memoria"
-import type { Cliente, Sede } from "./tablas"
+import type { Cliente, FilasNuevas, Sede } from "./tablas"
 
 /** Lo que la persona escribe. Los números van como texto para aceptar «12,5». */
 export type Borrador = {

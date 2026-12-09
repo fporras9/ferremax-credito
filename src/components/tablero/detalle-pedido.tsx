@@ -11,22 +11,40 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { textoBorrador } from "@/lib/borrador"
 import { millones } from "@/lib/formato"
-import { acciones } from "@/lib/memoria"
+import { useAcciones, useGuardando } from "@/lib/en-pantalla"
 import type { Decision, PedidoCompleto } from "@/lib/tablas"
 import { COLUMNAS, RESPONSABLES, tarjetaDe, type Tarjeta } from "@/lib/tablero"
 import { cn } from "@/lib/utils"
 
-import { Avatares, EtiquetaEstado, Pendiente, QuienDecide } from "./marcas"
+import { Avatares, EtiquetaEstado, Guardando, Pendiente, QuienDecide } from "./marcas"
+
+type Aviso = { tipo: "ok" | "no"; texto: string }
 
 export function DetallePedido({ pedido, Titulo = "h1" }: { pedido: PedidoCompleto; Titulo?: "h1" | "h2" }) {
   const t = tarjetaDe(pedido)
   const columna = COLUMNAS.find((c) => c.id === t.columna)!
   const leToca = t.responsable ? RESPONSABLES[t.responsable] : null
 
-  const decidir = (d: Decision) => acciones.decidir(pedido.id, d)
+  const acciones = useAcciones()
+  const enCurso = useGuardando()
+  const guardando = enCurso.has(pedido.id) || enCurso.has(pedido.clienteId)
+  const [aviso, setAviso] = useState<Aviso | null>(null)
+
+  // Lo nuevo se ve enseguida con «Guardando…». Si la base dice que no, vuelve atrás y sale el motivo.
+  async function guardar(accion: Promise<{ ok: true } | { ok: false; mensaje: string }>, siSale?: string) {
+    setAviso(null)
+    const r = await accion
+    if (!r.ok) setAviso({ tipo: "no", texto: r.mensaje })
+    else if (siSale) setAviso({ tipo: "ok", texto: siSale })
+  }
+  const decidir = (d: Decision) =>
+    guardar(
+      acciones.decidir(pedido.id, d),
+      d === "aprobado" ? `✓ ${pedido.id} aprobado. Entró a la cola de ${pedido.sede}.` : `✕ ${pedido.id} rechazado.`,
+    )
   // La cartera vencida es del cliente: cambia la fila en «clientes» y afecta a todos sus pedidos.
-  const cambiarCartera = (v: boolean) => acciones.cambiarCartera(pedido.clienteId, v)
-  const marcarEnviado = () => acciones.marcarEnviado(pedido.id)
+  const cambiarCartera = (v: boolean) => guardar(acciones.cambiarCartera(pedido.clienteId, v))
+  const marcarEnviado = () => guardar(acciones.marcarEnviado(pedido.id))
 
   return (
     <div className="space-y-5">
@@ -34,9 +52,9 @@ export function DetallePedido({ pedido, Titulo = "h1" }: { pedido: PedidoComplet
       <div className="space-y-1 pr-8">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-mono text-sm font-semibold">{pedido.id}</span>
-          <EtiquetaEstado estado={t.estado} />
+          {guardando ? <Guardando /> : <EtiquetaEstado estado={t.estado} />}
           <span className="rounded-[4px] border border-dashed border-foreground/30 px-1.5 py-0.5 text-[11px] text-muted-foreground">
-            {pedido.origen === "prototipo" ? "creado ahora · se borra al recargar" : "datos de ejemplo"}
+            {pedido.origen === "prototipo" ? "creado en el prototipo" : "datos de ejemplo"}
           </span>
         </div>
         <Titulo className="text-xl font-semibold tracking-tight">{pedido.cliente}</Titulo>
@@ -46,6 +64,19 @@ export function DetallePedido({ pedido, Titulo = "h1" }: { pedido: PedidoComplet
           <Dato etiqueta="Esperando" valor={`${pedido.horasEsperando} h`} mono />
         </p>
       </div>
+
+      {aviso && (
+        <p
+          role="status"
+          className={cn(
+            "rounded-[4px] px-3 py-2 text-sm",
+            aviso.tipo === "ok" ? "bg-aprobado-fondo text-aprobado" : "bg-foreground text-background",
+          )}
+        >
+          {aviso.tipo === "no" && <span className="font-semibold">No se puede · </span>}
+          {aviso.texto}
+        </p>
+      )}
 
       {/* 2. A quién le toca */}
       <div className="flex items-center gap-3 rounded-[4px] border bg-muted/50 p-3">
@@ -64,7 +95,14 @@ export function DetallePedido({ pedido, Titulo = "h1" }: { pedido: PedidoComplet
 
       {/* 3. Qué hay que hacer */}
       <Seccion titulo="Qué hay que hacer">
-        <QueHacer t={t} onDecidir={decidir} onEnviado={marcarEnviado} enviado={pedido.mensajeEnviado} />
+        <QueHacer
+          t={t}
+          onDecidir={decidir}
+          onEnviado={marcarEnviado}
+          enviado={pedido.mensajeEnviado}
+          guardando={guardando}
+          guardandoPedido={enCurso.has(pedido.id)}
+        />
       </Seccion>
 
       {/* 4. Por qué */}
@@ -113,7 +151,7 @@ export function DetallePedido({ pedido, Titulo = "h1" }: { pedido: PedidoComplet
             <Switch
               checked={t.carteraVencida}
               onCheckedChange={cambiarCartera}
-              disabled={t.columna === "aprobado" || t.columna === "rechazado"}
+              disabled={t.columna === "aprobado" || t.columna === "rechazado" || guardando}
               aria-label={`Cartera vencida de ${pedido.cliente}`}
             />
           </span>
@@ -128,11 +166,16 @@ function QueHacer({
   enviado,
   onEnviado,
   onDecidir,
+  guardando,
+  guardandoPedido,
 }: {
   t: Tarjeta
   enviado: boolean
   onEnviado: () => void
   onDecidir: (d: Decision) => void
+  guardando: boolean
+  /** Solo lo del pedido (no lo del cliente). */
+  guardandoPedido: boolean
 }) {
   const { pedido, columna, estado, responsable } = t
 
@@ -181,7 +224,7 @@ function QueHacer({
           Escribirle a {responsable === "andres" ? "Andrés Molina" : "quien debe aprobar"}.{" "}
           {enviado && <span className="ml-1 rounded-[4px] bg-aprobado-fondo px-1.5 py-0.5 text-xs text-aprobado">✓ Enviado</span>}
         </Paso>
-        <Borrador t={t} enviado={enviado} onEnviado={onEnviado} />
+        <Borrador t={t} enviado={enviado} onEnviado={onEnviado} guardando={guardandoPedido} />
       </div>,
     )
   }
@@ -192,13 +235,23 @@ function QueHacer({
       </Paso>,
     )
   } else {
-    pasos.push(<Decidir key="decidir" n={pasos.length + 1} pedido={pedido} onDecidir={onDecidir} />)
+    pasos.push(<Decidir key="decidir" n={pasos.length + 1} pedido={pedido} onDecidir={onDecidir} guardando={guardando} />)
   }
 
   return <Caja>{pasos}</Caja>
 }
 
-function Decidir({ n, pedido, onDecidir }: { n: number; pedido: PedidoCompleto; onDecidir: (d: Decision) => void }) {
+function Decidir({
+  n,
+  pedido,
+  onDecidir,
+  guardando,
+}: {
+  n: number
+  pedido: PedidoCompleto
+  onDecidir: (d: Decision) => void
+  guardando: boolean
+}) {
   const [confirmando, setConfirmando] = useState(false)
 
   return (
@@ -213,7 +266,7 @@ function Decidir({ n, pedido, onDecidir }: { n: number; pedido: PedidoCompleto; 
           </p>
           <Pendiente>con qué criterio se rechaza no está escrito. El prototipo solo cambia el estado.</Pendiente>
           <div className="flex gap-2">
-            <Button size="sm" onClick={() => onDecidir("rechazado")}>
+            <Button size="sm" disabled={guardando} onClick={() => onDecidir("rechazado")}>
               ✕ Sí, rechazar
             </Button>
             <Button size="sm" variant="outline" onClick={() => setConfirmando(false)}>
@@ -223,8 +276,10 @@ function Decidir({ n, pedido, onDecidir }: { n: number; pedido: PedidoCompleto; 
         </div>
       ) : (
         <div className="flex gap-2 pl-7">
-          <Button onClick={() => onDecidir("aprobado")}>✓ Aprobar</Button>
-          <Button variant="outline" onClick={() => setConfirmando(true)}>
+          <Button disabled={guardando} onClick={() => onDecidir("aprobado")}>
+            ✓ Aprobar
+          </Button>
+          <Button variant="outline" disabled={guardando} onClick={() => setConfirmando(true)}>
             Rechazar
           </Button>
         </div>
@@ -233,7 +288,17 @@ function Decidir({ n, pedido, onDecidir }: { n: number; pedido: PedidoCompleto; 
   )
 }
 
-function Borrador({ t, enviado, onEnviado }: { t: Tarjeta; enviado: boolean; onEnviado: () => void }) {
+function Borrador({
+  t,
+  enviado,
+  onEnviado,
+  guardando,
+}: {
+  t: Tarjeta
+  enviado: boolean
+  onEnviado: () => void
+  guardando: boolean
+}) {
   const [abierto, setAbierto] = useState(false)
   const [copiado, setCopiado] = useState(false)
   const texto = textoBorrador(t)
@@ -266,8 +331,8 @@ function Borrador({ t, enviado, onEnviado }: { t: Tarjeta; enviado: boolean; onE
         >
           {copiado ? "✓ Copiado" : "Copiar texto"}
         </Button>
-        <Button size="sm" disabled={enviado} onClick={onEnviado}>
-          {enviado ? "✓ Marcado como enviado" : "● Marcar como enviado"}
+        <Button size="sm" disabled={enviado || guardando} onClick={onEnviado}>
+          {guardando && enviado ? "Guardando…" : enviado ? "✓ Marcado como enviado" : "● Marcar como enviado"}
         </Button>
       </div>
     </div>

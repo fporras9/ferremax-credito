@@ -52,6 +52,15 @@ export function EtiquetaEstado({ estado, corto, className }: { estado: EstadoTar
   )
 }
 
+/** El cambio ya se ve, pero la base todavía no lo confirma. */
+export function Guardando() {
+  return (
+    <span className="inline-block animate-pulse rounded-[4px] border border-dashed border-foreground/40 px-1.5 py-0.5 text-xs font-medium whitespace-nowrap">
+      Guardando…
+    </span>
+  )
+}
+
 export function Avatar({ persona, className }: { persona: Persona; className?: string }) {
   return (
     <span

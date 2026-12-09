@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist_Mono, Schibsted_Grotesk } from "next/font/google";
+import { DatosDeLaBase } from "@/components/datos-de-la-base";
 import { Encabezado } from "@/components/tablero/encabezado";
 import "./globals.css";
 
@@ -30,8 +31,10 @@ export default function RootLayout({ children, modal }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         <Encabezado />
-        <main className="flex-1">{children}</main>
-        {modal}
+        <DatosDeLaBase>
+          <main className="flex-1">{children}</main>
+          {modal}
+        </DatosDeLaBase>
       </body>
     </html>
   );
