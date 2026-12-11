@@ -102,13 +102,14 @@ src/
     en-pantalla.tsx ← las tablas en el navegador: useTablas() y el «Guardando…»
     reglas.ts      ← las reglas del brief (quién aprueba, qué falta)
     tablero.ts     ← en qué columna cae cada pedido
+    tiempo.ts      ← cuántas horas lleva esperando cada pedido, desde su fecha de entrada
   app/             ← las páginas: /, /datos, /reglas, /pedido/[id], /pedido/nuevo
   components/      ← lo que se ve
 ```
 
 ## La base de datos
 
-Las 4 tablas viven en Supabase. Se crean con [supabase/migrations/001_primeras_tablas.sql](supabase/migrations/001_primeras_tablas.sql) (Supabase → SQL Editor → Run).
+Las 4 tablas viven en Supabase. Se crean con [supabase/migrations/001_primeras_tablas.sql](supabase/migrations/001_primeras_tablas.sql) y después [supabase/migrations/002_fecha_de_entrada.sql](supabase/migrations/002_fecha_de_entrada.sql), en ese orden (Supabase → SQL Editor → Run). La 002 agrega la fecha de entrada de cada pedido; sin ella el tablero no carga.
 
 Las claves van en `.env.local`, que no se sube a GitHub:
 

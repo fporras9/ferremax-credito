@@ -11,7 +11,7 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { textoBorrador } from "@/lib/borrador"
 import { millones } from "@/lib/formato"
-import { useAcciones, useGuardando } from "@/lib/en-pantalla"
+import { useAcciones, useAhora, useGuardando } from "@/lib/en-pantalla"
 import type { Decision, PedidoCompleto } from "@/lib/tablas"
 import { COLUMNAS, RESPONSABLES, tarjetaDe, type Tarjeta } from "@/lib/tablero"
 import { cn } from "@/lib/utils"
@@ -21,7 +21,7 @@ import { Avatares, EtiquetaEstado, Guardando, Pendiente, QuienDecide } from "./m
 type Aviso = { tipo: "ok" | "no"; texto: string }
 
 export function DetallePedido({ pedido, Titulo = "h1" }: { pedido: PedidoCompleto; Titulo?: "h1" | "h2" }) {
-  const t = tarjetaDe(pedido)
+  const t = tarjetaDe(pedido, useAhora())
   const columna = COLUMNAS.find((c) => c.id === t.columna)!
   const leToca = t.responsable ? RESPONSABLES[t.responsable] : null
 
@@ -61,7 +61,7 @@ export function DetallePedido({ pedido, Titulo = "h1" }: { pedido: PedidoComplet
         <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
           <Dato etiqueta="Valor" valor={millones(pedido.valor)} mono />
           <Dato etiqueta="Sede" valor={pedido.sede} />
-          <Dato etiqueta="Esperando" valor={`${pedido.horasEsperando} h`} mono />
+          <Dato etiqueta="Esperando" valor={`${t.espera.horas} h`} mono />
         </p>
       </div>
 

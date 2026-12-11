@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { millones } from "@/lib/formato"
-import { conFilas, ID_PROVISIONAL, useAcciones, useGuardando, useTablas } from "@/lib/en-pantalla"
+import { conFilas, ID_PROVISIONAL, useAcciones, useAhora, useGuardando, useTablas } from "@/lib/en-pantalla"
 import {
   BORRADOR_VACIO,
   conCliente,
@@ -32,7 +32,8 @@ export function NuevoPedido({ enModal = false }: { enModal?: boolean }) {
   const tablas = useTablas()
   const [b, setB] = useState<Borrador>(BORRADOR_VACIO)
   const [intentado, setIntentado] = useState(false)
-  const { filas, errores } = construir(b)
+  const ahora = useAhora()
+  const { filas, errores } = construir(b, ahora)
   const { crearPedido } = useAcciones()
   // Mientras la base lo guarda, el pedido ya se ve en el tablero con «Guardando…».
   const guardando = useGuardando().has(ID_PROVISIONAL.pedido)
@@ -313,6 +314,7 @@ function Foto({ onLeer }: { onLeer: () => void }) {
 /* ---------- Vista previa: dónde caería ---------- */
 
 function VistaPrevia({ tablas, filas }: { tablas: Tablas; filas: FilasNuevas | null }) {
+  const ahora = useAhora()
   if (!filas) {
     return (
       <div className="space-y-1 rounded-[4px] border bg-muted/50 p-3">
@@ -326,7 +328,7 @@ function VistaPrevia({ tablas, filas }: { tablas: Tablas; filas: FilasNuevas | n
   const simulado = conFilas(tablas, filas)
   const pedido = completar(simulado.tablas.pedidos.find((p) => p.id === simulado.pedidoId)!, simulado.tablas)
   const id = pedido.id
-  const t = tarjetaDe(pedido)
+  const t = tarjetaDe(pedido, ahora)
   const columna = COLUMNAS.find((c) => c.id === t.columna)!
   const leToca = t.responsable ? RESPONSABLES[t.responsable] : null
 

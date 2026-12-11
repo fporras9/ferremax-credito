@@ -39,7 +39,7 @@ owner.
 
 | # | Plan | State | Next step |
 |---|------|-------|-----------|
-| 1 | [dias-esperando.md](dias-esperando.md) — días esperando y resaltado de más de 3 días | 📋 sliced 2026-12-10 (2 phases) | Build Phase 1 |
+| 1 | [dias-esperando.md](dias-esperando.md) — días esperando y resaltado de más de 3 días | 🚧 Phase 1 built 2026-12-10 | Verify Phase 1 |
 
 ## To try
 

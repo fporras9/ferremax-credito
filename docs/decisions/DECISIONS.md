@@ -69,3 +69,17 @@ the code with a comment `// DECISION D-00N: <one line>`.
 **What looks wrong:** el repositorio no tiene `vercel.json` ni CI, así que parece que nada se publica.
 **Why it is this way:** el dueño (Fabio Porras) conectó el proyecto a Vercel desde afuera y confirmó que lo que entra a `main` sale en su link público. Ese link usa la misma base y no tiene login.
 **If you change it:** cada merge es una publicación que ve cualquiera con el link; no mezcles a `main` nada que no deba verse. Si se quita la conexión, corrige `AGENTS.md`.
+
+## D-005 — Las pruebas corren con `node --test`, sin dependencias (2026-12-10)
+
+**Where:** `npm test` en `package.json`; `pruebas/registrar.mjs`; archivos `src/lib/*.test.ts`.
+**What looks wrong:** no hay Vitest ni Jest, y hay un archivo propio que resuelve imports.
+**Why it is this way:** el plan `dias-esperando` pidió pruebas sin dependencias nuevas. Node 22.18+ ya quita los tipos de TypeScript; `pruebas/registrar.mjs` solo le enseña a resolver los imports sin extensión (`./tablas`) y el atajo `@/`, como hace Next. `--conditions=react-server` deja importar `src/lib/base.ts` (que trae `server-only`) para probar `deLaBase`/`aLaBase` sin conectarse.
+**If you change it:** si se agrega un corredor, que siga sin tocar la base ni la red, y actualiza `AGENTS.md` (Commands y Tests).
+
+## D-006 — Antes de hidratar, «ahora» es la hora en que se leyeron las tablas (2026-12-10)
+
+**Where:** `obtenerLectura()` en `src/lib/datos.ts`; `useAhora()` en `src/lib/en-pantalla.tsx`.
+**What looks wrong:** la primera pintura del tablero (HTML del servidor) puede mostrar horas un poco atrasadas, que se corrigen solas al cargar.
+**Why it is this way:** las horas esperando dependen de la hora actual. Si el servidor y el navegador usaran cada uno su reloj, el HTML no coincidiría al hidratar, y con `cacheComponents` un `Date.now()` suelto en el render rompe el prerender. La hora de lectura va en la misma entrada de caché que las tablas, así servidor y primer render del navegador usan el mismo número; después manda el reloj del navegador, que avanza cada minuto.
+**If you change it:** no llames `Date.now()` dentro del render; usa `useAhora()`.

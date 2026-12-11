@@ -1,0 +1,51 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+
+import { esperaDesde } from "./tiempo"
+
+const HORA = 3_600_000
+const AHORA = Date.parse("2026-12-10T15:00:00.000Z")
+const hace = (ms: number) => new Date(AHORA - ms).toISOString()
+
+test("un pedido que entró hace 25 horas lleva 25 h y 1 día completo", () => {
+  const e = esperaDesde(hace(25 * HORA), AHORA)
+  assert.equal(e.horas, 25)
+  assert.equal(e.dias, 1)
+})
+
+test("las horas y los días se redondean hacia abajo: 47 h 59 min son 47 h y 1 día", () => {
+  const e = esperaDesde(hace(47 * HORA + 59 * 60_000), AHORA)
+  assert.equal(e.horas, 47)
+  assert.equal(e.dias, 1)
+})
+
+test("72 horas exactas son 3 días y no pasan de 72 horas", () => {
+  const e = esperaDesde(hace(72 * HORA), AHORA)
+  assert.equal(e.horas, 72)
+  assert.equal(e.dias, 3)
+  assert.equal(e.pasoDe(72), false)
+})
+
+test("72 horas y 1 minuto siguen mostrando 72 h pero ya pasan de 72 horas", () => {
+  const e = esperaDesde(hace(72 * HORA + 60_000), AHORA)
+  assert.equal(e.horas, 72)
+  assert.equal(e.pasoDe(72), true)
+})
+
+test("un pedido que acaba de entrar empieza en 0 h y 0 días", () => {
+  const e = esperaDesde(hace(0), AHORA)
+  assert.equal(e.horas, 0)
+  assert.equal(e.dias, 0)
+})
+
+test("una fecha de entrada en el futuro (reloj adelantado) cuenta como 0 h", () => {
+  const e = esperaDesde(hace(-2 * HORA), AHORA)
+  assert.equal(e.horas, 0)
+  assert.equal(e.dias, 0)
+})
+
+test("el tiempo avanza solo: la misma fecha de entrada da más horas más tarde", () => {
+  const entro = hace(10 * HORA)
+  assert.equal(esperaDesde(entro, AHORA).horas, 10)
+  assert.equal(esperaDesde(entro, AHORA + 5 * HORA).horas, 15)
+})

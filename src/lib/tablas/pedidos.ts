@@ -15,8 +15,8 @@ export type Pedido = {
   sede: Sede
   /** Valor del pedido, en millones de COP. */
   valor: number
-  /** En una base de datos sería la fecha de creación. Aquí es un número fijo, contra una fecha de corte simulada. */
-  horasEsperando: number
+  /** Cuándo entró a la bandeja (fecha y hora ISO). De aquí salen las horas que lleva esperando (src/lib/tiempo.ts). */
+  entroEl: string
   /** Sandra marcó como enviado el mensaje para quien debe aprobar. */
   mensajeEnviado: boolean
   /** "prototipo" = lo creó alguien con «Agregar pedido». Sin valor = dato de ejemplo. */

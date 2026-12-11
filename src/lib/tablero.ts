@@ -2,7 +2,8 @@
 // Lógica pura, sin React. Usa las reglas de reglas.ts y las decisiones guardadas.
 
 import type { PedidoCompleto, Sede } from "./tablas"
-import { clasificar, type Decide, type Estado, type Motivo } from "./reglas"
+import { clasificar, entraronAntes, type Decide, type Estado, type Motivo } from "./reglas"
+import { esperaDesde, type Espera } from "./tiempo"
 
 /* ---------- Personas ---------- */
 
@@ -83,6 +84,8 @@ export type Tarjeta = {
   estado: EstadoTarjeta
   motivos: Motivo[]
   carteraVencida: boolean
+  /** Cuánto lleva esperando, medido desde la fecha de entrada con la hora de quien mira. */
+  espera: Espera
   /** Lo siguiente que hay que hacer, en una línea. null = nada. */
   accion: Accion | null
 }
@@ -91,10 +94,11 @@ export function datosQueFaltan(p: PedidoCompleto) {
   return [p.cupo === null && "el cupo", !p.tieneNit && "el NIT"].filter(Boolean).join(" y ")
 }
 
-export function tarjetaDe(pedido: PedidoCompleto): Tarjeta {
+/** `ahora` es la hora actual en milisegundos (el único reloj: src/lib/tiempo.ts). */
+export function tarjetaDe(pedido: PedidoCompleto, ahora: number): Tarjeta {
   const decision = pedido.decision
-  const c = clasificar(pedido)
-  const base = { pedido, motivos: c.motivos, carteraVencida: pedido.carteraVencida }
+  const c = clasificar(pedido, ahora)
+  const base = { pedido, motivos: c.motivos, carteraVencida: pedido.carteraVencida, espera: esperaDesde(pedido.entroEl, ahora) }
 
   if (decision === "aprobado") {
     return { ...base, columna: "aprobado", responsable: null, estado: "aprobado", accion: { texto: `En la cola de ${pedido.sede}`, decide: "regla" } }
@@ -148,14 +152,14 @@ export function pasaFiltro(t: Tarjeta, filtro: Filtro) {
 
 export type Tablero = Record<ColumnaId, Tarjeta[]>
 
-/** Paso 7: primero los que le tocan a Andrés Molina; después, los que más llevan esperando. */
+/** Paso 7: primero los que le tocan a Andrés Molina; después, los que más llevan esperando (entraron antes). */
 function ordenBandeja(a: Tarjeta, b: Tarjeta) {
   const andres = Number(b.responsable === "andres") - Number(a.responsable === "andres")
-  return andres !== 0 ? andres : b.pedido.horasEsperando - a.pedido.horasEsperando
+  return andres !== 0 ? andres : entraronAntes(a.pedido, b.pedido)
 }
 
-export function armarTablero(pedidos: PedidoCompleto[], filtro: Filtro = "todos") {
-  const todas = pedidos.map((p) => tarjetaDe(p))
+export function armarTablero(pedidos: PedidoCompleto[], ahora: number, filtro: Filtro = "todos") {
+  const todas = pedidos.map((p) => tarjetaDe(p, ahora))
   const tablero: Tablero = { "falta-dato": [], aprobar: [], aprobado: [], rechazado: [] }
   for (const t of todas) {
     if (pasaFiltro(t, filtro)) tablero[t.columna].push(t)

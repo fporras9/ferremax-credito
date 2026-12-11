@@ -18,17 +18,18 @@ Prototipo de una bandeja para aprobar pedidos a crédito de Ferremax, una empres
 | Lint | `npm run lint` |
 | Tipos | `npx next typegen && npx tsc --noEmit` (en un clon limpio, `LayoutProps`/`PageProps` no existen hasta correr `next typegen` o `next dev`) |
 | Build | `npm run build` (lee Supabase al prerenderizar: necesita `.env.local`) |
-| Pruebas | No hay suite de pruebas. |
+| Pruebas | `npm test` (corredor de Node, sin dependencias; un archivo: `node --conditions=react-server --import ./pruebas/registrar.mjs --test src/lib/reglas.test.ts`) |
 
 ## Critical rules
 
 - **La base solo se toca desde el servidor.** Los módulos que la usan empiezan con `import "server-only"` o `"use server"`: `src/lib/base.ts:1`, `src/lib/datos.ts:1`, `src/lib/acciones.ts:1`. Ninguna clave llega al navegador; nunca uses `NEXT_PUBLIC_` para Supabase.
-- **La traducción snake_case ↔ camelCase vive en un solo archivo:** `deLaBase` y `aLaBase` en `src/lib/base.ts:60` y `src/lib/base.ts:91`.
+- **La traducción snake_case ↔ camelCase vive en un solo archivo:** `deLaBase` y `aLaBase` en `src/lib/base.ts:62` y `src/lib/base.ts:93`.
 - **Cada escritura limpia la caché con `updateTag(TABLAS)`** después de guardar: `src/lib/acciones.ts:54` y las demás acciones del mismo archivo. La lectura con `"use cache"` + `cacheTag(TABLAS)` está en `src/lib/datos.ts`.
 - **Las acciones nunca lanzan al navegador:** devuelven `{ ok: true }` o `{ ok: false, mensaje }` (`Resultado` en `src/lib/acciones.ts`). El navegador las llama con `useAcciones()` de `src/lib/en-pantalla.tsx`, que muestra «Guardando…» hasta que la base confirma.
-- **Para juntar tablas se usa `completar()`** (`src/lib/tablas/index.ts`): `src/lib/datos.ts:38`, `src/lib/acciones.ts:39`, `src/components/tablero/detalle-por-id.tsx:15`.
-- **No se inventan reglas.** Las reglas salen de BRIEF.md (`src/lib/reglas.ts`). Lo que el brief no dice va a `PENDIENTES` (`src/lib/reglas.ts:107`) y se muestra con `<Pendiente>` (`src/components/tablero/detalle-pedido.tsx:189`, `src/components/tablero/detalle-pedido.tsx:198`).
+- **Para juntar tablas se usa `completar()`** (`src/lib/tablas/index.ts`): `src/lib/datos.ts:48`, `src/lib/acciones.ts:39`, `src/components/tablero/detalle-por-id.tsx:15`.
+- **No se inventan reglas.** Las reglas salen de BRIEF.md (`src/lib/reglas.ts`). Lo que el brief no dice va a `PENDIENTES` (`src/lib/reglas.ts:115`) y se muestra con `<Pendiente>` (`src/components/tablero/detalle-pedido.tsx:189`, `src/components/tablero/detalle-pedido.tsx:198`).
 - **Un estado nunca va solo en color:** lleva símbolo y palabra (`src/components/tablero/marcas.tsx:2`).
+- **Un solo reloj para el tiempo de espera:** las horas, las marcas de 24/48 h y el orden salen de `pedidos.entro_el` con `esperaDesde()` (`src/lib/tiempo.ts`), con la hora actual como argumento. En pantalla la hora sale de `useAhora()` (`src/lib/en-pantalla.tsx`); en el servidor, de `Date.now()`. `horas_esperando` sigue en la base pero no se lee.
 - **Los id nuevos y la fecha de cada decisión los pone la base** (secuencias en la migración). No se crean, cambian ni borran tablas o campos desde el código.
 
 ## Environment variables
@@ -39,7 +40,7 @@ Solo nombres; los valores viven en `.env.local`, que no se sube a git (`.gitigno
 
 ## Tests
 
-No hay pruebas automáticas ni framework de pruebas. Lint y tipos son las únicas comprobaciones que corren solas.
+`npm test` corre las pruebas con el corredor que trae Node (`node --test`), sin dependencias nuevas. `pruebas/registrar.mjs` le enseña a Node a resolver los imports sin extensión y el atajo `@/`; `--conditions=react-server` deja importar `src/lib/base.ts` (que trae `server-only`) sin conectarse a nada. Las pruebas viven junto al código como `src/lib/*.test.ts` y solo prueban lógica pura: nunca tocan la base ni la red.
 
 ## Deployment
 
@@ -85,16 +86,19 @@ not found in the code: check it. -->
   Commit style: una frase corta en español que dice qué cambió, sin prefijo convencional (por ejemplo «Conectar el prototipo a la base de datos (Supabase)»); el cuerpo lista los cambios.
 - **Commands:**
   - Install: `npm install`
-  - Tests: none — no hay suite de pruebas (single file: none)
+  - Tests: `npm test` (single file: `node --conditions=react-server --import ./pruebas/registrar.mjs --test <archivo>`)
   - Lint: `npm run lint`
   - Typecheck: `npx next typegen && npx tsc --noEmit`
   - Build: `npm run build` (lee Supabase al prerenderizar)
   - Docs check: none: check changed links by hand
-- **Tests:** not found: no hay framework ni archivos de prueba. Seams que
-  tendría sentido probar: la lógica pura sin React ni red
-  (`src/lib/reglas.ts`, `src/lib/tablero.ts`, `src/lib/movimientos.ts`,
-  `src/lib/nuevo-pedido.ts`, `completar()` en `src/lib/tablas/index.ts`).
-  Tests never touch a real database or the network.
+- **Tests:** `node --test` con tipos quitados por Node (Node 22.18 o más
+  nuevo), archivos `src/lib/*.test.ts`; ayuda de datos en
+  `src/lib/prueba-pedido.ts`. Seams: la lógica pura sin React ni red
+  (`src/lib/tiempo.ts`, `src/lib/reglas.ts`, `src/lib/tablero.ts`,
+  `src/lib/movimientos.ts`, `src/lib/nuevo-pedido.ts`, `deLaBase`/`aLaBase`
+  en `src/lib/base.ts`, `completar()` en `src/lib/tablas/index.ts`), con la
+  hora actual pasada como argumento. Tests never touch a real database or
+  the network.
 - **Real-app checks:** Not available: real-app criteria are BLOCKED until a
   safe environment exists. `npm run dev` (http://localhost:3000, sin login:
   todos actúan como Sandra Beltrán, U-01) usa el único proyecto de Supabase
@@ -182,4 +186,4 @@ What Claude needs to do the whole job alone with `/drive`.
 - A test database separate from production: missing — `.env.local` apunta al único proyecto de Supabase; hace falta un segundo proyecto (o rama de Supabase) con los datos de ejemplo de `supabase/migrations/001_primeras_tablas.sql`.
 - A way for the agent to log in without real credentials (test accounts): ready — no hay login; el prototipo siempre actúa como U-01 (`src/lib/tablas/usuarios.ts:15`).
 - A safe place to run the app (a local test server or preview deployments): missing — `npm run dev` existe, pero usa la misma base; queda seguro cuando exista la base de prueba. Vercel podría dar previews por PR, pero no se sabe si están activas ni a qué base apuntan.
-- CI that runs tests, lint and build on every PR: missing — no hay `.github/workflows/`; hace falta un flujo que corra lint, tipos y build en cada PR.
+- CI that runs tests, lint and build on every PR: missing — no hay `.github/workflows/`; hace falta un flujo que corra pruebas (`npm test`), lint, tipos y build en cada PR.

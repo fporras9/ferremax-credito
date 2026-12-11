@@ -11,12 +11,22 @@ import { completar, type PedidoCompleto, type Tablas } from "./tablas"
 
 export const TABLAS = "tablas"
 
-/** Las 4 tablas, como están en la base. */
-export async function obtenerTablas(): Promise<Tablas> {
+/**
+ * Las 4 tablas, como están en la base, y la hora en que se leyeron (milisegundos).
+ * Esa hora va en la misma entrada de caché: la pantalla la usa como «ahora» mientras
+ * el navegador no ha tomado su propio reloj (ver useAhora en src/lib/en-pantalla.tsx).
+ */
+export async function obtenerLectura(): Promise<{ tablas: Tablas; leidasEl: number }> {
   "use cache"
   cacheTag(TABLAS)
   cacheLife("minutes")
-  return leerTablasDeLaBase()
+  const tablas = await leerTablasDeLaBase()
+  return { tablas, leidasEl: Date.now() }
+}
+
+/** Las 4 tablas, como están en la base. */
+export async function obtenerTablas(): Promise<Tablas> {
+  return (await obtenerLectura()).tablas
 }
 
 /**

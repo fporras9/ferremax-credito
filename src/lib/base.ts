@@ -46,7 +46,9 @@ type FilaPedido = {
   cliente_id: string
   sede: string
   valor: number | string
-  horas_esperando: number
+  /** Ya no se usa: el tiempo sale de entro_el (migración 002). Se deja en la base sin borrar. */
+  horas_esperando?: number
+  entro_el: string
   mensaje_enviado: boolean
   origen: string | null
 }
@@ -73,7 +75,7 @@ export const deLaBase = {
     clienteId: f.cliente_id,
     sede: f.sede as Sede,
     valor: num(f.valor),
-    horasEsperando: f.horas_esperando,
+    entroEl: f.entro_el,
     mensajeEnviado: f.mensaje_enviado,
     ...(f.origen === "prototipo" ? { origen: "prototipo" as const } : {}),
   }),
@@ -101,7 +103,7 @@ export const aLaBase = {
     cliente_id: p.clienteId,
     sede: p.sede,
     valor: p.valor,
-    horas_esperando: p.horasEsperando,
+    entro_el: p.entroEl,
     mensaje_enviado: p.mensajeEnviado,
     origen: "prototipo",
   }),

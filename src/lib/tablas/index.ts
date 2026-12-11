@@ -41,7 +41,8 @@ export type PedidoCompleto = {
   cliente: string
   sede: Sede
   valor: number
-  horasEsperando: number
+  /** Cuándo entró a la bandeja (ISO). Las horas esperando se calculan con src/lib/tiempo.ts. */
+  entroEl: string
   mensajeEnviado: boolean
   origen?: "prototipo"
   cupo: number | null
@@ -75,7 +76,7 @@ export function completar(pedido: Pedido, t: Tablas): PedidoCompleto {
     cliente: cliente.nombre,
     sede: pedido.sede,
     valor: pedido.valor,
-    horasEsperando: pedido.horasEsperando,
+    entroEl: pedido.entroEl,
     mensajeEnviado: pedido.mensajeEnviado,
     origen: pedido.origen,
     cupo: cliente.cupo,
