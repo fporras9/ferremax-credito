@@ -1,3 +1,5 @@
+@AGENTS.md
+
 # mi-prototipo
 
 Lee [BRIEF.md](BRIEF.md) antes de hacer cualquier cambio. Es el contexto de este proyecto.
