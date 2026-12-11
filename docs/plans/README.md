@@ -39,7 +39,7 @@ owner.
 
 | # | Plan | State | Next step |
 |---|------|-------|-----------|
-| 1 | [dias-esperando.md](dias-esperando.md) — días esperando y resaltado de más de 3 días | 🚧 Phase 1 review loop ended 2026-12-10 after 3 rounds (code changed in rounds 1–2, verify stale) | Verify Phase 1 again |
+| 1 | [dias-esperando.md](dias-esperando.md) — días esperando y resaltado de más de 3 días | 🚧 Phase 1 verify re-run 2026-12-10: BLOCKED (real app; owner accepted), AC-7 PASS | Ship Phase 1 (merge waits for the migration) |
 
 ## To try
 
