@@ -43,7 +43,7 @@ No hay pruebas automáticas ni framework de pruebas. Lint y tipos son las única
 
 ## Deployment
 
-No hay configuración de hosting en el repositorio (ni `vercel.json`, ni Docker, ni CI). Nada se publica solo al hacer merge.
+El proyecto está conectado a Vercel desde afuera del repositorio (lo confirmó el dueño el 2026-12-10; no hay `vercel.json`, Docker ni CI en el repo). **Todo lo que entra a `main` se publica solo en el link público del dueño.** Ese link usa la misma base de Supabase y no tiene login: quien lo abre ve todo y puede aprobar como Sandra (U-01). La dirección del link no está escrita en el repo.
 
 ## Sensitive areas
 
@@ -114,10 +114,15 @@ not found in the code: check it. -->
   check the plan names); and no go-ahead yet. The go-ahead is the plan's
   `**Merge:**` line, set in the interview, or the owner saying "merge"
   in the chat.
-- **What a merge does here:** nothing is deployed automatically: no hay
-  configuración de hosting en el repositorio (assumed: si el proyecto está
-  conectado a Vercel desde afuera, un merge a `main` lo publicaría).
-- **Production check:** none.
+- **What a merge does here:** a merge to `main` publishes the app on the
+  owner's public Vercel link (confirmed by the owner, 2026-12-10). The
+  Vercel connection lives outside the repository. Every merge is a release
+  that anyone with the link sees.
+- **Production check:** after a merge, the public link must answer with
+  the new version. The URL is not written in the repository yet, and
+  Vercel does not report deployments to GitHub here (no deployments or
+  commit statuses on `main` as of 2026-12-10), so Claude cannot watch it:
+  the owner opens the link.
 - **Questions to the owner:** only where the answer changes something
   and the owner can judge it: what users see, a business rule, money,
   risk to real data, a sensitive area, a look before something goes
@@ -176,5 +181,5 @@ What Claude needs to do the whole job alone with `/drive`.
 
 - A test database separate from production: missing — `.env.local` apunta al único proyecto de Supabase; hace falta un segundo proyecto (o rama de Supabase) con los datos de ejemplo de `supabase/migrations/001_primeras_tablas.sql`.
 - A way for the agent to log in without real credentials (test accounts): ready — no hay login; el prototipo siempre actúa como U-01 (`src/lib/tablas/usuarios.ts:15`).
-- A safe place to run the app (a local test server or preview deployments): missing — `npm run dev` existe, pero usa la misma base; queda seguro cuando exista la base de prueba.
+- A safe place to run the app (a local test server or preview deployments): missing — `npm run dev` existe, pero usa la misma base; queda seguro cuando exista la base de prueba. Vercel podría dar previews por PR, pero no se sabe si están activas ni a qué base apuntan.
 - CI that runs tests, lint and build on every PR: missing — no hay `.github/workflows/`; hace falta un flujo que corra lint, tipos y build en cada PR.
