@@ -8,7 +8,7 @@
 // mientras la Server Action (src/lib/acciones.ts) escribe en la base.
 // Si la base confirma, queda así. Si no, vuelve a como estaba y llega el mensaje.
 
-import { createContext, startTransition, useContext, useMemo, useOptimistic } from "react"
+import { createContext, startTransition, useContext, useMemo, useOptimistic, useSyncExternalStore } from "react"
 
 import * as servidor from "./acciones"
 import type { Resultado } from "./acciones"
@@ -68,6 +68,46 @@ function aplicar(t: Tablas, c: Cambio): Tablas {
 
 type Vista = { tablas: Tablas; guardando: ReadonlySet<string> }
 
+/* ---------- El reloj de la pantalla ---------- */
+
+// Un solo reloj para todo lo que depende del tiempo (horas esperando, marcas de 24/48 h, orden).
+// En el servidor, y al hidratar, «ahora» es la hora en que se leyeron las tablas: así el HTML
+// del servidor y el primer render del navegador coinciden. Después manda el reloj del navegador,
+// que avanza cada minuto sin recargar.
+const CADA_MS = 60_000
+let ahoraNavegador = 0
+const oyentes = new Set<() => void>()
+let intervalo: ReturnType<typeof setInterval> | null = null
+
+function suscribir(avisar: () => void) {
+  oyentes.add(avisar)
+  intervalo ??= setInterval(() => {
+    ahoraNavegador = Date.now()
+    oyentes.forEach((o) => o())
+  }, CADA_MS)
+  return () => {
+    oyentes.delete(avisar)
+    if (oyentes.size === 0 && intervalo) {
+      clearInterval(intervalo)
+      intervalo = null
+      ahoraNavegador = 0
+    }
+  }
+}
+
+function ahoraDelNavegador() {
+  ahoraNavegador ||= Date.now()
+  return ahoraNavegador
+}
+
+const ContextoLeidas = createContext(0)
+
+/** La hora actual en milisegundos, para src/lib/tiempo.ts. Avanza sola cada minuto. */
+export function useAhora(): number {
+  const leidasEl = useContext(ContextoLeidas)
+  return useSyncExternalStore(suscribir, ahoraDelNavegador, () => leidasEl)
+}
+
 type Contexto = Vista & {
   ejecutar: <T>(cambio: Cambio, accion: () => Promise<Resultado<T>>) => Promise<Resultado<T>>
 }
@@ -80,7 +120,16 @@ const ContextoTablas = createContext<Contexto>({
   ejecutar: async () => ({ ok: false, mensaje: NO_RESPONDIO }),
 })
 
-export function ProveedorTablas({ tablas, children }: { tablas: Tablas; children: React.ReactNode }) {
+export function ProveedorTablas({
+  tablas,
+  leidasEl,
+  children,
+}: {
+  tablas: Tablas
+  /** Hora (ms) en que el servidor leyó las tablas: el «ahora» antes de que el navegador tome el suyo. */
+  leidasEl: number
+  children: React.ReactNode
+}) {
   const real = useMemo<Vista>(() => ({ tablas, guardando: SIN_GUARDAR }), [tablas])
   const [vista, agregar] = useOptimistic(real, (actual: Vista, c: Cambio) => ({
     tablas: aplicar(actual.tablas, c),
@@ -106,7 +155,11 @@ export function ProveedorTablas({ tablas, children }: { tablas: Tablas; children
     [vista, agregar],
   )
 
-  return <ContextoTablas.Provider value={valor}>{children}</ContextoTablas.Provider>
+  return (
+    <ContextoLeidas.Provider value={leidasEl}>
+      <ContextoTablas.Provider value={valor}>{children}</ContextoTablas.Provider>
+    </ContextoLeidas.Provider>
+  )
 }
 
 /** Las 4 tablas, como están ahora (con lo que se está guardando). */

@@ -8,8 +8,9 @@ import Link from "next/link"
 
 import { Pendiente } from "@/components/tablero/marcas"
 import { millones } from "@/lib/formato"
-import { useTablas } from "@/lib/en-pantalla"
+import { useAhora, useTablas } from "@/lib/en-pantalla"
 import { USUARIO_ACTUAL } from "@/lib/tablas"
+import { esperaDesde } from "@/lib/tiempo"
 import { cn } from "@/lib/utils"
 
 const INDICE = [
@@ -23,6 +24,7 @@ const INDICE = [
 
 export function VerTablas() {
   const t = useTablas()
+  const ahora = useAhora()
   const nombreCliente = (id: string) => t.clientes.find((c) => c.id === id)?.nombre ?? "—"
   const nombreUsuario = (id: string) => t.usuarios.find((u) => u.id === id)?.nombre ?? "—"
   // Un cliente nuevo llega con «Agregar pedido»: todos sus pedidos son del prototipo.
@@ -120,7 +122,7 @@ export function VerTablas() {
         id="pedidos"
         archivo="base de datos · public.pedidos"
         bajada="Cada pedido a crédito. clienteId dice de quién es: de ahí salen cupo, plazo, NIT y cartera."
-        columnas={["id", "clienteId", "sede", "valor", "horasEsperando", "mensajeEnviado"]}
+        columnas={["id", "clienteId", "sede", "valor", "entroEl", "mensajeEnviado"]}
         filas={t.pedidos.map((p) => ({
           id: p.id,
           nuevo: p.origen === "prototipo",
@@ -131,7 +133,9 @@ export function VerTablas() {
             <Ref key="c" id={p.clienteId} texto={nombreCliente(p.clienteId)} />,
             p.sede,
             <Num key="v">{millones(p.valor)}</Num>,
-            <Num key="h">{p.horasEsperando} h</Num>,
+            <Num key="h">
+              {new Date(p.entroEl).toLocaleString("es-CO", { dateStyle: "short", timeStyle: "short", timeZone: "America/Bogota" })} · {esperaDesde(p.entroEl, ahora).horas} h
+            </Num>,
             <SiNo key="m" valor={p.mensajeEnviado} malo={false} />,
           ],
         }))}

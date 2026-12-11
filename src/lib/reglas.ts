@@ -3,6 +3,7 @@
 // Este archivo no usa React: es lógica pura, la misma que usará la base de datos después.
 
 import type { PedidoCompleto } from "./tablas"
+import { esperaDesde } from "./tiempo"
 
 export const TOPE_MILLONES = 20
 
@@ -39,7 +40,8 @@ export type Clasificado = {
 export const cifra = (n: number) =>
   n.toLocaleString("es-CO", { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
-export function clasificar(pedido: PedidoCompleto): Clasificado {
+/** `ahora` es la hora actual en milisegundos: las marcas de 24 y 48 horas se miden desde la fecha de entrada. */
+export function clasificar(pedido: PedidoCompleto, ahora: number): Clasificado {
   // Paso 2: si falta cupo o NIT, ni se aprueba ni se rechaza.
   const faltantes: Motivo[] = []
   if (pedido.cupo === null) {
@@ -70,10 +72,11 @@ export function clasificar(pedido: PedidoCompleto): Clasificado {
     motivosAndres.push({ regla: "plazo", etiqueta: "Sin plazo", texto: "Sin plazo de crédito en el maestro", decide: "regla", fuente: POLITICA })
   }
 
+  const { horas } = esperaDesde(pedido.entroEl, ahora)
   const estado: Estado =
-    pedido.horasEsperando >= 48 && pedido.valor > TOPE_MILLONES
+    horas >= 48 && pedido.valor > TOPE_MILLONES
       ? "paso-48"
-      : pedido.horasEsperando >= 24
+      : horas >= 24
         ? "paso-24"
         : "en-plazo"
 
@@ -98,9 +101,14 @@ export function clasificar(pedido: PedidoCompleto): Clasificado {
   }
 }
 
-/** Paso 7: dentro de cada bloque, primero los que más llevan esperando. */
+/** Paso 7: dentro de cada bloque, primero los que más llevan esperando (los que entraron antes). */
 export function ordenar(lista: Clasificado[]): Clasificado[] {
-  return [...lista].sort((a, b) => b.pedido.horasEsperando - a.pedido.horasEsperando)
+  return [...lista].sort((a, b) => entraronAntes(a.pedido, b.pedido))
+}
+
+/** Para ordenar: negativo si `a` entró antes que `b` (lleva más esperando). */
+export function entraronAntes(a: PedidoCompleto, b: PedidoCompleto) {
+  return Date.parse(a.entroEl) - Date.parse(b.entroEl)
 }
 
 /** Lo que el brief marca como SIN REGLA ESCRITA o SUPUESTO. Se muestra en pantalla como pendiente. */

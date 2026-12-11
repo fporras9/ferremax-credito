@@ -31,6 +31,8 @@ export type FilasNuevas = {
   /** null = el pedido es de un cliente que ya existe (pedido.clienteId). */
   cliente: Omit<Cliente, "id"> | null
   pedido: Omit<Pedido, "id">
+  /** Horas del campo de demostración. El servidor pone `entroEl` con su reloj desde aquí; `pedido.entroEl` solo sirve para verlo antes de guardar. */
+  horasEsperando: number
 }
 
 /** Un pedido con los datos de su cliente y su aprobación: lo que necesitan las reglas y la pantalla. */
@@ -41,7 +43,8 @@ export type PedidoCompleto = {
   cliente: string
   sede: Sede
   valor: number
-  horasEsperando: number
+  /** Cuándo entró a la bandeja (ISO). Las horas esperando se calculan con src/lib/tiempo.ts. */
+  entroEl: string
   mensajeEnviado: boolean
   origen?: "prototipo"
   cupo: number | null
@@ -75,7 +78,7 @@ export function completar(pedido: Pedido, t: Tablas): PedidoCompleto {
     cliente: cliente.nombre,
     sede: pedido.sede,
     valor: pedido.valor,
-    horasEsperando: pedido.horasEsperando,
+    entroEl: pedido.entroEl,
     mensajeEnviado: pedido.mensajeEnviado,
     origen: pedido.origen,
     cupo: cliente.cupo,

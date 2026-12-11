@@ -11,6 +11,7 @@ import { TABLAS } from "./datos"
 import { puedeMover } from "./movimientos"
 import { completar, USUARIO_ACTUAL, type Decision, type FilasNuevas } from "./tablas"
 import { tarjetaDe } from "./tablero"
+import { fechaDeEntrada } from "./tiempo"
 
 export type Resultado<T = object> = ({ ok: true } & T) | { ok: false; mensaje: string }
 
@@ -41,7 +42,8 @@ export async function decidir(pedidoId: string, decision: Decision): Promise<Res
       updateTag(TABLAS) // la pantalla estaba vieja: que muestre lo que de verdad hay
       return no(YA_DECIDIDO)
     }
-    const m = puedeMover(tarjetaDe(completo), decision)
+    // El mismo reloj que la pantalla, con la hora del servidor.
+    const m = puedeMover(tarjetaDe(completo, Date.now()), decision)
     if (!m.ok) return no(m.motivo)
 
     const { error } = await base()
@@ -95,6 +97,10 @@ export async function marcarEnviado(pedidoId: string): Promise<Resultado> {
 /** pedidos (y clientes, si es nuevo): agrega las filas. Devuelve el id que puso la base (E-013…). */
 export async function crearPedido(filas: FilasNuevas): Promise<Resultado<{ pedidoId: string }>> {
   try {
+    // La fecha de entrada la pone el reloj del servidor: ahora − las horas del campo de demostración.
+    // La que arma el navegador no se usa: si su reloj va atrasado, el pedido nacería con horas.
+    const entroEl = fechaDeEntrada(filas.horasEsperando, Date.now())
+
     const db = base()
     let clienteId = filas.pedido.clienteId
     let clienteNuevo: string | null = null
@@ -107,7 +113,7 @@ export async function crearPedido(filas: FilasNuevas): Promise<Resultado<{ pedid
 
     const { data, error } = await db
       .from("pedidos")
-      .insert(aLaBase.pedido({ ...filas.pedido, clienteId }))
+      .insert(aLaBase.pedido({ ...filas.pedido, clienteId, entroEl }))
       .select("id")
       .single()
     if (error) {

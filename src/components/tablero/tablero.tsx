@@ -17,7 +17,7 @@ import { useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { millones } from "@/lib/formato"
-import { useAcciones, useGuardando, useTablas } from "@/lib/en-pantalla"
+import { useAcciones, useAhora, useGuardando, useTablas } from "@/lib/en-pantalla"
 import { puedeMover, sePuedeArrastrar } from "@/lib/movimientos"
 import {
   armarTablero,
@@ -65,7 +65,7 @@ export function Tablero({ filtro, creado = null }: { filtro: Filtro; creado?: st
   const router = useRouter()
   const tablas = useTablas()
   const pedidos = pedidosCompletos(tablas)
-  const { tablero, conteo, siguiente, todas } = armarTablero(pedidos, filtro)
+  const { tablero, conteo, siguiente, todas } = armarTablero(pedidos, useAhora(), filtro)
   const creados = pedidos.filter((p) => p.origen === "prototipo").length
   const { decidir } = useAcciones()
   const guardando = useGuardando()
@@ -377,7 +377,7 @@ function TarjetaPedido({
   /** La base todavía no confirma el cambio: no se arrastra ni se abre. */
   guardando?: boolean
 }) {
-  const { pedido, estado, motivos, accion, columna, responsable } = tarjeta
+  const { pedido, estado, motivos, accion, columna, responsable, espera } = tarjeta
   const arrastrable = sePuedeArrastrar(tarjeta) && !guardando
   const { ref, isDragging } = useDraggable({ id: pedido.id, disabled: !arrastrable })
   const enCurso = responsable !== null
@@ -426,7 +426,7 @@ function TarjetaPedido({
             {enCurso && (
               <>
                 <span aria-hidden>·</span>
-                <span className="font-mono">{pedido.horasEsperando} h</span>
+                <span className="font-mono">{espera.horas} h</span>
               </>
             )}
           </p>

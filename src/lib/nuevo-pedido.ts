@@ -2,6 +2,7 @@
 // Un pedido nuevo es una fila en «pedidos». Si el cliente no existe, también es una fila en «clientes».
 
 import type { Cliente, FilasNuevas, Sede } from "./tablas"
+import { entroHace } from "./tiempo"
 
 /** Lo que la persona escribe. Los números van como texto para aceptar «12,5». */
 export type Borrador = {
@@ -17,6 +18,7 @@ export type Borrador = {
   plazoDias: string
   tieneNit: boolean
   carteraVencida: boolean
+  /** Para la demostración: cuántas horas lleva ya esperando. Se guarda como fecha de entrada (ahora − estas horas). */
   horasEsperando: string
 }
 
@@ -84,8 +86,8 @@ const numero = (texto: string) => {
 
 export type Errores = Partial<Record<keyof Borrador, string>>
 
-/** Convierte el borrador en filas nuevas para las tablas, o dice qué falta. */
-export function construir(b: Borrador): { filas: FilasNuevas | null; errores: Errores } {
+/** Convierte el borrador en filas nuevas para las tablas, o dice qué falta. `ahora` es la hora actual en milisegundos. */
+export function construir(b: Borrador, ahora: number): { filas: FilasNuevas | null; errores: Errores } {
   const errores: Errores = {}
   const clienteNuevo = b.clienteId === ""
   const valor = numero(b.valor)
@@ -95,7 +97,9 @@ export function construir(b: Borrador): { filas: FilasNuevas | null; errores: Er
   const horas = numero(b.horasEsperando) ?? 0
 
   if (valor === null || valor <= 0) errores.valor = "Escribe el valor en millones, por ejemplo 12,5."
+  const entroEl = entroHace(horas, ahora)
   if (horas < 0) errores.horasEsperando = "No puede ser negativo."
+  else if (entroEl === null) errores.horasEsperando = "Escribe un número de horas más pequeño."
   if (clienteNuevo) {
     if (!b.cliente.trim()) errores.cliente = "Escribe el nombre del cliente."
     if (b.tieneCupo && (cupo === null || cupo < 0)) errores.cupo = "Escribe el cupo o marca «No tiene cupo»."
@@ -121,10 +125,11 @@ export function construir(b: Borrador): { filas: FilasNuevas | null; errores: Er
         clienteId: b.clienteId,
         sede: b.sede,
         valor: valor as number,
-        horasEsperando: horas,
+        entroEl: entroEl as string,
         mensajeEnviado: false,
         origen: "prototipo",
       },
+      horasEsperando: horas,
     },
     errores,
   }

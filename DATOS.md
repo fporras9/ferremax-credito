@@ -55,7 +55,8 @@ Una fila es un pedido a crédito que espera aprobación.
 | cliente_id | A qué cliente pertenece | Obligatorio; se elige de la tabla clientes |
 | sede | Sede que despacha | Obligatorio; lista cerrada: Bogotá, Medellín, Cali |
 | valor | Valor del pedido, en millones | Obligatorio; mayor que 0 |
-| horas_esperando | Horas que lleva esperando, contra una fecha de corte fija | Obligatorio; no negativo |
+| horas_esperando | Ya no se usa (migración 002). Eran las horas fijas contra una fecha de corte; se deja en la base sin borrar | Obligatorio; no negativo |
+| entro_el | Fecha y hora en que el pedido entró a la bandeja. De aquí salen las horas que lleva esperando | Obligatorio; si no se manda, la base pone la hora del momento |
 | mensaje_enviado | Sandra marcó como enviado el mensaje a quien debe aprobar | Obligatorio (sí o no) |
 | origen | «prototipo» si lo creó alguien con «Agregar pedido»; vacío si es dato de ejemplo | Lista cerrada: vacío o «prototipo» |
 
@@ -113,7 +114,7 @@ Desde afuera nadie entra: la base tiene RLS activo sin políticas y no da permis
 
 Campos que hoy se guardan y deberían calcularse:
 
-- **horas_esperando** debería ser la fecha y hora de creación del pedido; las horas se calculan contra la hora actual.
+- **horas_esperando** ya no se lee: desde la migración 002 el tiempo sale de `entro_el`. Queda en la base hasta que alguien decida borrarlo.
 - **abiertos_fuera** debería calcularse con los pedidos a crédito abiertos del cliente (no entregados ni cancelados), cuando esos pedidos vivan en la base.
 - **usuarios.aprueba** es un texto para la pantalla; la regla de quién aprueba qué debería vivir en un solo lugar.
 - **iniciales** se puede sacar del nombre.

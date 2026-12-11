@@ -10,13 +10,14 @@ export function aQuienLeToca(responsable: Tarjeta["responsable"]) {
 
 export function textoBorrador(t: Tarjeta) {
   const p = t.pedido
+  const horas = t.espera.horas
   const motivos = t.motivos.map((m) => m.texto.toLowerCase()).join("; ")
   return [
     `Para: ${aQuienLeToca(t.responsable)}`,
-    `Asunto: Pedido ${p.id} lleva ${p.horasEsperando} horas esperando aprobación de crédito`,
+    `Asunto: Pedido ${p.id} lleva ${horas} horas esperando aprobación de crédito`,
     "",
     t.responsable === "andres" ? "Hola, Andrés." : "Hola.",
-    `El pedido ${p.id} de ${p.cliente} (${p.sede}), por ${millones(p.valor)}, lleva ${p.horasEsperando} horas esperando la aprobación de crédito.`,
+    `El pedido ${p.id} de ${p.cliente} (${p.sede}), por ${millones(p.valor)}, lleva ${horas} horas esperando la aprobación de crédito.`,
     `Le toca a ${aQuienLeToca(t.responsable)} porque: ${motivos}.`,
     "La política pide responder toda solicitud en 24 horas. ¿Lo puede revisar?",
     "",

@@ -1,18 +1,22 @@
 // Lee las 4 tablas de la base y se las pasa a las pantallas.
 // Si la base no responde, muestra una pantalla simple en vez de la pantalla técnica de Next.
 
-import { obtenerTablas } from "@/lib/datos"
+import { obtenerLectura } from "@/lib/datos"
 import { ProveedorTablas } from "@/lib/en-pantalla"
 import type { Tablas } from "@/lib/tablas"
 
 export async function DatosDeLaBase({ children }: { children: React.ReactNode }) {
-  let tablas: Tablas
+  let lectura: { tablas: Tablas; leidasEl: number }
   try {
-    tablas = await obtenerTablas()
+    lectura = await obtenerLectura()
   } catch {
     return <SinBase />
   }
-  return <ProveedorTablas tablas={tablas}>{children}</ProveedorTablas>
+  return (
+    <ProveedorTablas tablas={lectura.tablas} leidasEl={lectura.leidasEl}>
+      {children}
+    </ProveedorTablas>
+  )
 }
 
 function SinBase() {
