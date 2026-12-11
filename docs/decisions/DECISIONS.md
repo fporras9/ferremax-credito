@@ -62,3 +62,10 @@ the code with a comment `// DECISION D-00N: <one line>`.
 **What looks wrong:** devuelve `[{ id: "sin-base" }]` o `[{ id: "sin-pedidos" }]`, ids que no existen.
 **Why it is this way:** el comentario lo dice: «Next pide al menos uno, y la página dice que no lo encontró.» Con `cacheComponents`, un arreglo vacío falla el build.
 **If you change it:** no devuelvas `[]`; corre `npm run build` para confirmarlo.
+
+## D-004 — Un merge a `main` publica el prototipo en el link público (2026-12-10)
+
+**Where:** fuera del repositorio (proyecto de Vercel del dueño); `AGENTS.md` § Deployment y § «What a merge does here».
+**What looks wrong:** el repositorio no tiene `vercel.json` ni CI, así que parece que nada se publica.
+**Why it is this way:** el dueño (Fabio Porras) conectó el proyecto a Vercel desde afuera y confirmó que lo que entra a `main` sale en su link público. Ese link usa la misma base y no tiene login.
+**If you change it:** cada merge es una publicación que ve cualquiera con el link; no mezcles a `main` nada que no deba verse. Si se quita la conexión, corrige `AGENTS.md`.
