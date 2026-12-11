@@ -29,13 +29,13 @@ Append-only.
 ### Implemented
 | Date | Item | Change | Commit |
 |------|------|--------|--------|
-| 2026-12-10 | Must-fix · Spec 4: AC-3 «pedido sin horas empieza en 0 h» se rompía con el reloj del navegador atrasado (`nuevo-pedido.tsx:36` → `construir(b, useAhora())`; el servidor solo corregía fechas futuras, `acciones.ts:101-103`) | `FilasNuevas.horasEsperando` lleva las horas del campo; `crearPedido` guarda `fechaDeEntrada(horas, Date.now())` (`src/lib/tiempo.ts`) y no usa la fecha del navegador (queda solo para la vista previa). Pruebas: `tiempo.test.ts` (servidor usa su reloj; horas inválidas → ahora), `nuevo-pedido.test.ts` (las horas viajan como número) | ROUND1 |
-| 2026-12-10 | Must-fix · Standards 2.1: horas `10000000000` → `entroHace` lanzaba RangeError en el render de «Agregar pedido» | `entroHace` devuelve `null` si la fecha no cabe; `construir` marca el campo «Escribe un número de horas más pequeño.». Pruebas en `tiempo.test.ts` y `nuevo-pedido.test.ts` | ROUND1 |
-| 2026-12-10 | Should-fix · Standards 1 y 3: `AGENTS.md` citaba `acciones.ts:54` (y `:39`) | Ahora `:56` y `:40` | ROUND1 |
-| 2026-12-10 | Should-fix · Standards 3: `context/architecture.md:44` decía `obtenerTablas()` | Dice `obtenerLectura()` y qué devuelve; la línea de «Agregar pedido» describe que el servidor pone la fecha | ROUND1 |
-| 2026-12-10 | Should-fix · Standards 2.2 / 3: README «sin ella el tablero no carga» era falso | Dice que carga pero las horas salen mal y no se pueden agregar pedidos | ROUND1 |
-| 2026-12-10 | Should-fix · Standards 3 / Spec: `AGENTS.md:9` solo citaba la 001; «Ready for /drive» pedía solo la 001 | Cita la 002 y el orden en las dos líneas | ROUND1 |
-| 2026-12-10 | Should-fix · Standards 3 / Spec: README y `AGENTS.md` decían Node 20+, `npm test` necesita 22.18+ (D-005) | README y `AGENTS.md` lo dicen | ROUND1 |
+| 2026-12-10 | Must-fix · Spec 4: AC-3 «pedido sin horas empieza en 0 h» se rompía con el reloj del navegador atrasado (`nuevo-pedido.tsx:36` → `construir(b, useAhora())`; el servidor solo corregía fechas futuras, `acciones.ts:101-103`) | `FilasNuevas.horasEsperando` lleva las horas del campo; `crearPedido` guarda `fechaDeEntrada(horas, Date.now())` (`src/lib/tiempo.ts`) y no usa la fecha del navegador (queda solo para la vista previa). Pruebas: `tiempo.test.ts` (servidor usa su reloj; horas inválidas → ahora), `nuevo-pedido.test.ts` (las horas viajan como número) | 3b2cb09 |
+| 2026-12-10 | Must-fix · Standards 2.1: horas `10000000000` → `entroHace` lanzaba RangeError en el render de «Agregar pedido» | `entroHace` devuelve `null` si la fecha no cabe; `construir` marca el campo «Escribe un número de horas más pequeño.». Pruebas en `tiempo.test.ts` y `nuevo-pedido.test.ts` | 3b2cb09 |
+| 2026-12-10 | Should-fix · Standards 1 y 3: `AGENTS.md` citaba `acciones.ts:54` (y `:39`) | Ahora `:56` y `:40` | 3b2cb09 |
+| 2026-12-10 | Should-fix · Standards 3: `context/architecture.md:44` decía `obtenerTablas()` | Dice `obtenerLectura()` y qué devuelve; la línea de «Agregar pedido» describe que el servidor pone la fecha | 3b2cb09 |
+| 2026-12-10 | Should-fix · Standards 2.2 / 3: README «sin ella el tablero no carga» era falso | Dice que carga pero las horas salen mal y no se pueden agregar pedidos | 3b2cb09 |
+| 2026-12-10 | Should-fix · Standards 3 / Spec: `AGENTS.md:9` solo citaba la 001; «Ready for /drive» pedía solo la 001 | Cita la 002 y el orden en las dos líneas | 3b2cb09 |
+| 2026-12-10 | Should-fix · Standards 3 / Spec: README y `AGENTS.md` decían Node 20+, `npm test` necesita 22.18+ (D-005) | README y `AGENTS.md` lo dicen | 3b2cb09 |
 
 ### Declined (won't implement)
 | Date | Item | Reason |
