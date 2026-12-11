@@ -75,3 +75,20 @@ Round 1 changed behaviour (two Must-fix in `crearPedido`/`construir`): round 2 i
 | 2026-12-10 | Spec 4: mismo rango de horas que Postgres no acepta | Mismo hallazgo que Standards 2; en Implemented arriba |
 
 Round 2 changed behaviour (a Should-fix that touched `entroHace`, que usan el formulario y el servidor): round 3 is due on this round's diff only. No Must-fix in round 2.
+
+## Review — `docs/dias-esperando` / 2026-12-10 / round 3 of the review loop on dias-esperando Phase 1, diff `7358151...2480e46`
+
+### Implemented
+| Date | Item | Change | Commit |
+|------|------|--------|--------|
+
+### Declined (won't implement)
+| Date | Item | Reason |
+|------|------|--------|
+| 2026-12-10 | Standards (juicio, baja): el comentario de `entroHace` (`src/lib/tiempo.ts:25-26`) y los nombres de las pruebas dicen que la base «no guarda» fechas antes del año 1; Postgres `timestamptz` sí acepta fechas a. C., lo que falla es el texto que JavaScript escribe para el año ≤ 0 («-009382-…Z») | Acceptable-as-is: solo redacción; el corte (año 1, en UTC) es correcto y lo que el comentario promete en la práctica es cierto: esa fecha, tal como sale de JavaScript, no llega a guardarse. Cambiarlo ahora agregaría un diff sin revisar después de la última ronda permitida. Si se vuelve a tocar `tiempo.ts`, ajustar la frase a «que JavaScript no sabe escribir para la base» |
+
+### Repeated / already-addressed findings
+| Date | Item | Where it was settled |
+|------|------|----------------------|
+
+Round 3: Spec 0 hallazgos; Standards 0 reglas rotas, 0 errores, 0 docs falsos, 1 juicio (Acceptable-as-is). Sin cambios de código en esta ronda. The loop stops here (round 3 of 3, nothing Must-fix or Should-fix left). Rounds 1 and 2 changed code, so the verify report is stale: verify Phase 1 runs again before ship.

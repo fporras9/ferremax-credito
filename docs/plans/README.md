@@ -39,7 +39,7 @@ owner.
 
 | # | Plan | State | Next step |
 |---|------|-------|-----------|
-| 1 | [dias-esperando.md](dias-esperando.md) — días esperando y resaltado de más de 3 días | 🚧 Phase 1 review round 2 done 2026-12-10 (code changed, verify stale) | Review round 3 of Phase 1 |
+| 1 | [dias-esperando.md](dias-esperando.md) — días esperando y resaltado de más de 3 días | 🚧 Phase 1 review loop ended 2026-12-10 after 3 rounds (code changed in rounds 1–2, verify stale) | Verify Phase 1 again |
 
 ## To try
 
