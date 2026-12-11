@@ -91,3 +91,4 @@ None at alignment. Prueba en la app real: BLOCKED hasta que exista una base de p
 
 ## Phase Log
 - 2026-12-10 · Alineado con Fabio Porras (8 preguntas; lo demás por recomendación de Claude, decisión 11). Maqueta aprobada en `assets/dias-esperando/`. Siguiente: slice.
+- 2026-12-10 · Cierre del chat: plan en la rama `docs/dias-esperando`, PR borrador https://github.com/fporras9/ferremax-credito/pull/3. Aprendido: el proyecto publica en Vercel con cada merge a `main` (PR #2, D-004), por eso la migración va antes del merge. Paso del dueño, más adelante: correr la migración (primero en una base de prueba que todavía no existe). Siguiente: slice.
