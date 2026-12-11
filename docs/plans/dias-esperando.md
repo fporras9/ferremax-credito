@@ -1,0 +1,93 @@
+# Días esperando Plan
+
+> **Plan status:** 📋 Next — aligned 2026-12-10; next: slice. All plans: [index](README.md).
+
+## Overview
+En el tablero de crédito, cada solicitud muestra cuántos días lleva esperando. Las que llevan más de 3 días se ven resaltadas, «para que Andrés sepa cuál atender primero» (Fabio Porras, 2026-12-10).
+
+## Current State
+- El tiempo de espera se guarda como un número fijo de horas por pedido (`pedidos.horas_esperando`, `supabase/migrations/001_primeras_tablas.sql:34`), contado contra una fecha de corte simulada (BRIEF.md §6). No avanza con el reloj. DATOS.md § «Lo que falta» ya anota que debería ser la fecha de creación.
+- La tarjeta del tablero muestra las horas («52 h») en `src/components/tablero/tablero.tsx:429`; el detalle, en `src/components/tablero/detalle-pedido.tsx:64`.
+- Ya hay dos marcas de tiempo, salidas del brief: «! Pasó 24 horas» (aviso, naranja) y «!! Pasó 48 horas» (vencido, rojo; solo más de COP 20 M), en `src/lib/reglas.ts:74` y `src/components/tablero/marcas.tsx:39`.
+- El orden de la bandeja ya pone primero lo de Andrés y luego lo que más lleva esperando (`src/lib/tablero.ts:151`).
+- En los 12 datos de ejemplo el máximo es 52 horas (E-004): hoy ninguna solicitud pasa de 3 días (72 h).
+- BRIEF.md: Sandra es la única que usa el prototipo; Andrés «solo aparece como nombre», y su vista está fuera del alcance (§8). El amarillo #FBF6C2 está reservado para la fila que le toca a quien mira; un estado nunca va solo en color.
+- La regla de 3 días no está en el brief: la da el dueño en esta entrevista.
+
+## Goals / Non-Goals
+**Goals**
+- Cada solicitud pendiente del tablero y su detalle muestran cuántos días (y horas) lleva esperando, medido con la fecha real en que entró.
+- Las de más de 3 días (más de 72 horas corridas) se ven resaltadas, le toquen a quien le toquen.
+- Un solo reloj: las marcas de 24 y 48 horas, el orden de la bandeja y lo que se muestra salen de la misma fecha de entrada.
+
+**Non-Goals**
+- Una vista propia para Andrés: el brief la deja por fuera; usa el filtro «Andrés» que ya existe.
+- Avisos o mensajes automáticos cuando algo pasa de 3 días: el brief no los trae.
+- Botón para reiniciar las fechas de ejemplo: el dueño eligió que envejezcan (decisión 4).
+- Días hábiles o festivos: se cuentan días de calendario (decisión 9).
+- Borrar `horas_esperando` de la base: solo se deja de usar (decisión 7).
+- Cambiar los umbrales de 24 y 48 horas: salen del brief y siguen iguales.
+- La fecha comprometida de alistamiento (fecha del pedido + 72 h): sigue como pendiente; la fecha de entrada a la bandeja no es necesariamente la fecha del pedido.
+
+## The picture
+- [assets/dias-esperando/tarjetas.html](assets/dias-esperando/tarjetas.html): maqueta aprobada por el dueño (2026-12-10). Tres tarjetas: en plazo («0 días esperando · 6 h»), pasó 24 h («1 día esperando · 47 h») y más de 3 días (E-004 a 80 h: borde rojo #B3261E de 2 px, franja arriba «⏱ Más de 3 días esperando» en #B3261E sobre #F9E2DF, los días en rojo). Lo demás de la tarjeta no cambia.
+
+## Decisions (2026-12-10, Fabio Porras)
+1. **Umbral.** Más de 3 días esperando se resalta. Why: lo pidió el dueño.
+2. **Los días salen de la fecha real en que entró el pedido.** Cada pedido guarda cuándo entró y los días suben solos; se agrega un campo de fecha a `pedidos` y los de ejemplo reciben fecha. Why: con el número fijo nada pasa de 3 días y el resaltado no serviría (pregunta 1).
+3. **La fecha real es la única fuente del tiempo de espera.** Las marcas «! Pasó 24 horas» y «!! Pasó 48 horas», el orden de la bandeja, las horas y los días que se muestran salen de la misma fecha; el campo de horas fijas deja de usarse. Why: que una tarjeta no diga «30 h» y «5 días» a la vez (pregunta 2).
+4. **Los pedidos de ejemplo envejecen con el reloj.** Al hacer el cambio, cada pedido de ejemplo recibe como fecha de entrada «ahora menos las horas que tiene hoy», así el tablero arranca igual; después envejece. Los pedidos nuevos entran con la fecha del momento. Se acepta que en unos días todos estén resaltados y que la prueba del brief (§10) deje de cumplirse con los ejemplos. Why: es lo que pasaría de verdad (pregunta 3).
+5. **Se resalta toda solicitud de más de 3 días, le toque a quien le toque.** Andrés ve las suyas con el filtro «Andrés» que ya existe; no hay vista nueva para él. Why: el brief deja fuera la vista de Andrés y todos usan el mismo tablero (pregunta 4).
+6. **Cómo se ve: como en la maqueta.** Cada tarjeta muestra los días completos y las horas («1 día esperando · 47 h»); más de 3 días = más de 72 horas, con borde rojo y la franja «⏱ Más de 3 días esperando». Lo mismo en el detalle del pedido. Usa los colores de «vencido» del design system, no el amarillo (reservado para lo que le toca a quien mira), y lleva símbolo y palabra. Why: el dueño aprobó la maqueta «así está bien» (pregunta 5).
+7. **Claude puede construir en las dos áreas delicadas (2026-12-10).** El dueño respondió «Sí, constrúyelo» a: (1) esquema: agregar a `pedidos` un campo con la fecha de entrada y llenarlo en los pedidos que ya existen; (2) reglas de aprobación: las marcas de 24 y 48 horas se miden con esa fecha. Condiciones aceptadas: el cambio de la base va en una migración aparte que corre el dueño en Supabase antes del merge; `horas_esperando` no se borra, solo se deja de usar; los umbrales de 24/48 h no cambian, solo el reloj. Why: sin esto no hay fecha real (pregunta 6).
+8. **Publicación: Claude hace el merge en cuanto el dueño confirma que corrió la migración; el dueño mira el link público después.** El orden importa porque cada merge a `main` sale en el link público (D-004). El dueño acepta que la prueba en la app real quede BLOCKED mientras no haya base de prueba («Merge tras correr el cambio», pregunta 7, que decía «esa prueba quedaría pendiente»). Why: no hay un lugar seguro para probar (AGENTS.md, Real-app checks).
+
+## What the agent decides alone, and where it stops
+Adds to the standing lists in `AGENTS.md` §Workflow Adapter; never removes a stop.
+
+**Decides alone:** las decisiones técnicas de arriba; los textos exactos de la pantalla que no están en la maqueta, siguiendo el design system del brief.
+
+**Stops (the piece parks for the owner):** correr cualquier cosa contra una base, de prueba o real (decisión 10); cualquier cosa que toque dinero, permisos o borre datos (decisión 11); una dependencia nueva.
+
+**Merge:** Claude merges after the owner confirms in the chat that he ran `002_fecha_de_entrada.sql` on the real Supabase project, because the published code needs the new field and Claude does not touch any database (decisions 8 and 10).
+
+## Acceptance criteria
+- **AC-1.** En el tablero, cada tarjeta pendiente muestra «N días esperando · H h» (días completos hacia abajo; «1 día» en singular). El detalle del pedido muestra lo mismo. Hoy muestra solo «52 h».
+- **AC-2.** Una solicitud pendiente con más de 72 horas desde que entró tiene borde rojo y la franja «⏱ Más de 3 días esperando», como en la maqueta, en cualquier columna y le toque a quien le toque. Con 72 horas o menos no la tiene. Hoy no existe.
+- **AC-3.** El tiempo avanza solo: al recargar más tarde, la misma solicitud muestra más horas sin que nadie la edite. Un pedido creado en el prototipo sin horas empieza en «0 días esperando · 0 h». Hoy el número no cambia.
+- **AC-4.** Las marcas «! Pasó 24 horas» y «!! Pasó 48 horas» y el orden de la bandeja usan la misma fecha: una solicitud que cruza las 24 horas mientras pasa el tiempo gana la marca sin editar nada. Hoy salen de las horas fijas.
+- **AC-5.** Justo después de correr la migración, los pedidos de ejemplo muestran las mismas horas que hoy (E-004 en 52 h, E-011 en 47 h) más el tiempo pasado desde entonces.
+- **AC-6.** Las tarjetas aprobadas o rechazadas no muestran días ni resaltado.
+- **AC-7.** `supabase/migrations/002_fecha_de_entrada.sql` agrega el campo sin borrar ni cambiar `horas_esperando` ni ningún otro dato, y se puede correr dos veces sin error ni cambios nuevos.
+
+## Test seams
+Lógica pura, sin React, sin base y sin red, con la hora actual pasada como argumento:
+- La función que calcula horas y días desde `entroEl` y `ahora` (redondeo, singular/plural, 72 h exactas vs 72 h + 1 minuto).
+- `estadoTiempo` en `src/lib/reglas.ts` (24/48 h) con la nueva fuente.
+- El orden de la bandeja en `src/lib/tablero.ts`.
+- `src/lib/nuevo-pedido.ts`: «lleva X horas» se vuelve `entroEl = ahora - X h`.
+- `deLaBase`/`aLaBase` en `src/lib/base.ts` traducen `entro_el` ↔ `entroEl`.
+La migración se revisa leyéndola: Claude no la corre.
+
+## Implementation Plan
+To be sliced.
+
+## Owner checks
+**Before it goes live (stops the merge):** el dueño corre `supabase/migrations/002_fecha_de_entrada.sql`, primero en una base de prueba y después en el proyecto real de Supabase, y le confirma a Claude en el chat que lo hizo en el real. Claude no puede: no toca ninguna base (decisión 10). Hoy no existe base de prueba (ver [drive-readiness.md](drive-readiness.md)): crearla también es del dueño.
+
+**After it is live:** abrir el link público. Ver que cada tarjeta pendiente dice «N días esperando · H h». Unas 20 horas después de correr la migración, E-004 (que arrancó en 52 h) debe aparecer con el borde rojo y la franja «⏱ Más de 3 días esperando»; E-011 (47 h) unas 25 horas después.
+
+## Open questions
+None at alignment. Prueba en la app real: BLOCKED hasta que exista una base de prueba; el dueño aceptó merge con esa prueba pendiente (decisión 8).
+
+## Testing Checklist
+- [ ] AC-1 días y horas en tarjeta y detalle
+- [ ] AC-2 resaltado de más de 72 h, y no a las 72 h exactas
+- [ ] AC-3 el tiempo avanza; pedido nuevo en 0
+- [ ] AC-4 marcas de 24/48 h y orden con la misma fecha
+- [ ] AC-5 ejemplos arrancan con sus horas de hoy
+- [ ] AC-6 aprobados y rechazados sin días ni resaltado
+- [ ] AC-7 migración sin borrar nada y repetible
+
+## Phase Log
+- 2026-12-10 · Alineado con Fabio Porras (8 preguntas; lo demás por recomendación de Claude, decisión 11). Maqueta aprobada en `assets/dias-esperando/`. Siguiente: slice.

@@ -39,6 +39,7 @@ owner.
 
 | # | Plan | State | Next step |
 |---|------|-------|-----------|
+| 1 | [dias-esperando.md](dias-esperando.md) — días esperando y resaltado de más de 3 días | 📋 aligned 2026-12-10 | slice |
 
 ## To try
 
