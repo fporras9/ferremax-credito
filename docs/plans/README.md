@@ -39,13 +39,20 @@ owner.
 
 | # | Plan | State | Next step |
 |---|------|-------|-----------|
-| 1 | [dias-esperando.md](dias-esperando.md) — días esperando y resaltado de más de 3 días | 🚧 Phase 1 verify re-run 2026-12-10: BLOCKED (real app; owner accepted), AC-7 PASS | Ship Phase 1 (merge waits for the migration) |
+| 1 | [dias-esperando.md](dias-esperando.md) — días esperando y resaltado de más de 3 días | ⏸️ Phase 1 ready to ship as PR #3 (2026-12-10); merge waits for the owner to run the migration | Owner runs `002_fecha_de_entrada.sql` on the real Supabase and says so; then merge, then build Phase 2 |
 
 ## To try
 
 One entry per merged piece, with numbered steps the owner can follow in the
 real app. When the owner says he tried one, the entry goes and the plan's
 Phase Log gets a dated "checked by" line.
+
+- **[dias-esperando.md](dias-esperando.md), Phase 1 — un solo reloj desde la fecha de entrada** (PR #3; listo, se publica después de que el dueño corra la migración):
+  1. Abrir el link público del tablero justo después del merge.
+  2. E-004 muestra unas 52 h y E-011 unas 47 h (más el tiempo pasado desde que se corrió la migración).
+  3. Recargar una hora después: las mismas solicitudes muestran una hora más, sin que nadie las edite.
+  4. «Agregar pedido» sin horas: el pedido nuevo aparece en 0 h. Con «Lleva 30 h»: aparece en 30 h y con «! Pasó 24 horas».
+  5. Una solicitud que cruza las 24 horas gana «! Pasó 24 horas» sola (E-011 ya la tiene); las de más de COP 20 M ganan «!! Pasó 48 horas» al pasar las 48 h.
 
 ## Next
 
