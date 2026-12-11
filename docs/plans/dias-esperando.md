@@ -1,6 +1,6 @@
 # Días esperando Plan
 
-> **Plan status:** 📋 Next — aligned 2026-12-10; next: slice. All plans: [index](README.md).
+> **Plan status:** 📋 Next — sliced 2026-12-10 into 2 phases; next: build Phase 1. All plans: [index](README.md).
 
 ## Overview
 En el tablero de crédito, cada solicitud muestra cuántos días lleva esperando. Las que llevan más de 3 días se ven resaltadas, «para que Andrés sepa cuál atender primero» (Fabio Porras, 2026-12-10).
@@ -41,6 +41,9 @@ En el tablero de crédito, cada solicitud muestra cuántos días lleva esperando
 6. **Cómo se ve: como en la maqueta.** Cada tarjeta muestra los días completos y las horas («1 día esperando · 47 h»); más de 3 días = más de 72 horas, con borde rojo y la franja «⏱ Más de 3 días esperando». Lo mismo en el detalle del pedido. Usa los colores de «vencido» del design system, no el amarillo (reservado para lo que le toca a quien mira), y lleva símbolo y palabra. Why: el dueño aprobó la maqueta «así está bien» (pregunta 5).
 7. **Claude puede construir en las dos áreas delicadas (2026-12-10).** El dueño respondió «Sí, constrúyelo» a: (1) esquema: agregar a `pedidos` un campo con la fecha de entrada y llenarlo en los pedidos que ya existen; (2) reglas de aprobación: las marcas de 24 y 48 horas se miden con esa fecha. Condiciones aceptadas: el cambio de la base va en una migración aparte que corre el dueño en Supabase antes del merge; `horas_esperando` no se borra, solo se deja de usar; los umbrales de 24/48 h no cambian, solo el reloj. Why: sin esto no hay fecha real (pregunta 6).
 8. **Publicación: Claude hace el merge en cuanto el dueño confirma que corrió la migración; el dueño mira el link público después.** El orden importa porque cada merge a `main` sale en el link público (D-004). El dueño acepta que la prueba en la app real quede BLOCKED mientras no haya base de prueba («Merge tras correr el cambio», pregunta 7, que decía «esa prueba quedaría pendiente»). Why: no hay un lugar seguro para probar (AGENTS.md, Real-app checks).
+9. **(2026-12-10) Días de calendario.** Los días esperando se cuentan corridos, sin quitar fines de semana ni festivos. Why: escrito al cortar el plan; ya se citaba en Goals / Non-Goals y no estaba en esta lista.
+10. **(2026-12-10) Claude no corre nada contra ninguna base**, ni de prueba ni real: la migración la corre el dueño. Why: escrito al cortar el plan; ya se citaba en «Stops» y en «Merge» y no estaba en esta lista.
+11. **(2026-12-10) Lo que no se preguntó en la entrevista se decidió por la recomendación de Claude**; sigue parando todo lo que toque dinero, permisos o borre datos. Why: escrito al cortar el plan; ya se citaba en «Stops» y en el Phase Log y no estaba en esta lista.
 
 ## What the agent decides alone, and where it stops
 Adds to the standing lists in `AGENTS.md` §Workflow Adapter; never removes a stop.
@@ -70,7 +73,24 @@ Lógica pura, sin React, sin base y sin red, con la hora actual pasada como argu
 La migración se revisa leyéndola: Claude no la corre.
 
 ## Implementation Plan
-To be sliced.
+Prefactoring: none needs its own phase. Phase 1 opens by making the time rules take the current time as an argument (`estadoTiempo`/`clasificar` in `src/lib/reglas.ts`, the order in `src/lib/tablero.ts`), so the test seams above can be tested without a clock, and by setting up a test command with Node's built-in runner (no new dependency; if that turns out impossible, a new dependency is a stop and the phase parks).
+
+### Phase 1: Un solo reloj desde la fecha de entrada
+Blocked by: nothing to build. Seeing it in the real app needs the owner to run the migration (Owner checks); until then the app against the real base fails to read `entro_el`, which decision 8 accepts.
+Demo: the tests show that a pedido that entered 25 h ago has «! Pasó 24 horas», one of COP 25 M that entered 49 h ago has «!! Pasó 48 horas», the inbox order follows the entry date, and «Lleva 30 h» in «Agregar pedido» becomes an entry date 30 h ago; reading `supabase/migrations/002_fecha_de_entrada.sql` shows it only adds and fills the field and is safe to run twice.
+- `supabase/migrations/002_fecha_de_entrada.sql` adds the entry date to `pedidos` (new rows default to now), fills existing rows with «now minus their current `horas_esperando`» only where empty, and never deletes or changes `horas_esperando` or any other data.
+- Each pedido carries its entry date (`entro_el` ↔ `entroEl`, translated only in `src/lib/base.ts`); one pure function turns entry date and current time into hours and whole days.
+- The 24/48 h marks, the inbox order and the hours shown on cards, detail, email draft and Datos page all come from that date; `horasEsperando` is no longer read. The thresholds do not change. The server check in `decidir` uses the same clock.
+- A pedido created in the prototype enters now (or «now minus X h» when the demo field says it already waited X hours).
+- Satisfies AC-3, AC-4, AC-5, AC-7.
+
+### Phase 2: Días esperando y resaltado de más de 3 días
+Blocked by: Phase 1.
+Demo: with a pedido whose entry date is 80 h ago (in a test, and in the real app once the migration ran), its card and detail say «3 días esperando · 80 h» with the red border and the «⏱ Más de 3 días esperando» strip as in the mockup; at exactly 72 h they do not; approved and rejected cards show neither.
+- Every pending card and the pedido detail show «N días esperando · H h» (whole days rounded down, «1 día» singular), as in `assets/dias-esperando/tarjetas.html`.
+- More than 72 h: 2 px red border #B3261E, top strip «⏱ Más de 3 días esperando» in #B3261E on #F9E2DF, days in red; in any column and whoever it belongs to; symbol and word, never color alone; the yellow of «le toca a quien mira» stays as it is.
+- Approved and rejected cards show no days and no highlight.
+- Satisfies AC-1, AC-2, AC-6.
 
 ## Owner checks
 **Before it goes live (stops the merge):** el dueño corre `supabase/migrations/002_fecha_de_entrada.sql`, primero en una base de prueba y después en el proyecto real de Supabase, y le confirma a Claude en el chat que lo hizo en el real. Claude no puede: no toca ninguna base (decisión 10). Hoy no existe base de prueba (ver [drive-readiness.md](drive-readiness.md)): crearla también es del dueño.
@@ -92,3 +112,4 @@ None at alignment. Prueba en la app real: BLOCKED hasta que exista una base de p
 ## Phase Log
 - 2026-12-10 · Alineado con Fabio Porras (8 preguntas; lo demás por recomendación de Claude, decisión 11). Maqueta aprobada en `assets/dias-esperando/`. Siguiente: slice.
 - 2026-12-10 · Cierre del chat: plan en la rama `docs/dias-esperando`, PR borrador https://github.com/fporras9/ferremax-credito/pull/3. Aprendido: el proyecto publica en Vercel con cada merge a `main` (PR #2, D-004), por eso la migración va antes del merge. Paso del dueño, más adelante: correr la migración (primero en una base de prueba que todavía no existe). Siguiente: slice.
+- 2026-12-10 · Cortado en 2 fases: (1) el reloj único desde la fecha de entrada, (2) días y resaltado en pantalla. El corte va por capa de riesgo y no por pantalla porque el cambio del reloj toca las dos áreas delicadas (esquema y reglas de 24/48 h) y conviene revisarlo solo; la fase 1 sigue siendo vertical (migración, traducción, reglas, horas en pantalla, pruebas). AC-6 es una protección: hoy se cumple porque los días no existen; la fase 2 la mantiene al agregarlos. Se agregaron a Decisions las 9, 10 y 11, que el plan ya citaba, con su mismo contenido. Nada parqueado. Siguiente: build Phase 1.
