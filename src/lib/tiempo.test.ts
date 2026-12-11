@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { esperaDesde } from "./tiempo"
+import { entroHace, esperaDesde, fechaDeEntrada } from "./tiempo"
 
 const HORA = 3_600_000
 const AHORA = Date.parse("2026-12-10T15:00:00.000Z")
@@ -48,4 +48,21 @@ test("el tiempo avanza solo: la misma fecha de entrada da más horas más tarde"
   const entro = hace(10 * HORA)
   assert.equal(esperaDesde(entro, AHORA).horas, 10)
   assert.equal(esperaDesde(entro, AHORA + 5 * HORA).horas, 15)
+})
+
+test("un número de horas que no cabe en una fecha no da fecha (no revienta)", () => {
+  assert.equal(entroHace(1e10, AHORA), null)
+  assert.equal(entroHace(30, AHORA), hace(30 * HORA))
+})
+
+test("el servidor pone la fecha de entrada con su propio reloj, desde las horas del formulario", () => {
+  // El navegador va 2 h atrasado: lo que mande como fecha no importa, solo las horas.
+  assert.equal(fechaDeEntrada(0, AHORA), new Date(AHORA).toISOString())
+  assert.equal(fechaDeEntrada(30, AHORA), hace(30 * HORA))
+})
+
+test("si las horas no sirven, el pedido entra con la hora del servidor", () => {
+  for (const malo of [-1, Number.NaN, Infinity, 1e10, "30", undefined, null]) {
+    assert.equal(fechaDeEntrada(malo, AHORA), new Date(AHORA).toISOString())
+  }
 })

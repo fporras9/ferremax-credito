@@ -39,7 +39,7 @@ owner.
 
 | # | Plan | State | Next step |
 |---|------|-------|-----------|
-| 1 | [dias-esperando.md](dias-esperando.md) — días esperando y resaltado de más de 3 días | 🚧 Phase 1 verified 2026-12-10 (real app BLOCKED, accepted) | Review Phase 1 |
+| 1 | [dias-esperando.md](dias-esperando.md) — días esperando y resaltado de más de 3 días | 🚧 Phase 1 review round 1 done 2026-12-10 (code changed, verify stale) | Review round 2 of Phase 1 |
 
 ## To try
 
@@ -62,6 +62,7 @@ Wanted, not started. Not ordered.
 
 Small things that need no plan. Date each one.
 
+- 2026-12-10 · Página Datos: la fecha de `aprobaciones` (`src/components/datos/ver-tablas.tsx`, tabla «aprobaciones») se muestra sin zona horaria, así que el servidor (UTC) y el navegador (Bogotá) pueden escribir horas distintas. Viene de antes de `dias-esperando` (revisión, ronda 1).
 - 2026-12-10 · `GUIA-SESION.md` (líneas 23 y 66) todavía describe `src/lib/memoria.ts` y «Prototipo · sin base de datos», que ya no existen.
 
 ## Parked

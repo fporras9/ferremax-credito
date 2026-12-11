@@ -97,7 +97,9 @@ export function construir(b: Borrador, ahora: number): { filas: FilasNuevas | nu
   const horas = numero(b.horasEsperando) ?? 0
 
   if (valor === null || valor <= 0) errores.valor = "Escribe el valor en millones, por ejemplo 12,5."
+  const entroEl = entroHace(horas, ahora)
   if (horas < 0) errores.horasEsperando = "No puede ser negativo."
+  else if (entroEl === null) errores.horasEsperando = "Escribe un número de horas más pequeño."
   if (clienteNuevo) {
     if (!b.cliente.trim()) errores.cliente = "Escribe el nombre del cliente."
     if (b.tieneCupo && (cupo === null || cupo < 0)) errores.cupo = "Escribe el cupo o marca «No tiene cupo»."
@@ -123,10 +125,11 @@ export function construir(b: Borrador, ahora: number): { filas: FilasNuevas | nu
         clienteId: b.clienteId,
         sede: b.sede,
         valor: valor as number,
-        entroEl: entroHace(horas, ahora),
+        entroEl: entroEl as string,
         mensajeEnviado: false,
         origen: "prototipo",
       },
+      horasEsperando: horas,
     },
     errores,
   }

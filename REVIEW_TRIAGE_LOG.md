@@ -23,3 +23,35 @@ Append-only.
 ```
 
 ---
+
+## Review — `docs/dias-esperando` / 2026-12-10 / round 1 of the review loop on dias-esperando Phase 1, diff `2a4ca46...12ab746`
+
+### Implemented
+| Date | Item | Change | Commit |
+|------|------|--------|--------|
+| 2026-12-10 | Must-fix · Spec 4: AC-3 «pedido sin horas empieza en 0 h» se rompía con el reloj del navegador atrasado (`nuevo-pedido.tsx:36` → `construir(b, useAhora())`; el servidor solo corregía fechas futuras, `acciones.ts:101-103`) | `FilasNuevas.horasEsperando` lleva las horas del campo; `crearPedido` guarda `fechaDeEntrada(horas, Date.now())` (`src/lib/tiempo.ts`) y no usa la fecha del navegador (queda solo para la vista previa). Pruebas: `tiempo.test.ts` (servidor usa su reloj; horas inválidas → ahora), `nuevo-pedido.test.ts` (las horas viajan como número) | ROUND1 |
+| 2026-12-10 | Must-fix · Standards 2.1: horas `10000000000` → `entroHace` lanzaba RangeError en el render de «Agregar pedido» | `entroHace` devuelve `null` si la fecha no cabe; `construir` marca el campo «Escribe un número de horas más pequeño.». Pruebas en `tiempo.test.ts` y `nuevo-pedido.test.ts` | ROUND1 |
+| 2026-12-10 | Should-fix · Standards 1 y 3: `AGENTS.md` citaba `acciones.ts:54` (y `:39`) | Ahora `:56` y `:40` | ROUND1 |
+| 2026-12-10 | Should-fix · Standards 3: `context/architecture.md:44` decía `obtenerTablas()` | Dice `obtenerLectura()` y qué devuelve; la línea de «Agregar pedido» describe que el servidor pone la fecha | ROUND1 |
+| 2026-12-10 | Should-fix · Standards 2.2 / 3: README «sin ella el tablero no carga» era falso | Dice que carga pero las horas salen mal y no se pueden agregar pedidos | ROUND1 |
+| 2026-12-10 | Should-fix · Standards 3 / Spec: `AGENTS.md:9` solo citaba la 001; «Ready for /drive» pedía solo la 001 | Cita la 002 y el orden en las dos líneas | ROUND1 |
+| 2026-12-10 | Should-fix · Standards 3 / Spec: README y `AGENTS.md` decían Node 20+, `npm test` necesita 22.18+ (D-005) | README y `AGENTS.md` lo dicen | ROUND1 |
+
+### Declined (won't implement)
+| Date | Item | Reason |
+|------|------|--------|
+| 2026-12-10 | Standards 2.2: con el código antes de la migración salen «NaN h» y se pierden marcas; poner guardia «pendiente» | Acceptable-as-is: decisión 8 y «Merge» del plan: el merge solo ocurre después de que el dueño corre la 002, y la fila `default now()` + `not null` garantiza `entro_el` en toda fila después. La guardia sería código para un estado que el plan no deja publicar. El README ya dice la consecuencia real |
+| 2026-12-10 | Standards 2.3: posible diferencia de hidratación en `/datos` por ICU (`ver-tablas.tsx:137`) y `aprobaciones.fecha` sin zona horaria (`ver-tablas.tsx:159`, anterior a este diff) | Acceptable-as-is: la línea 137 usa zona fija en servidor y navegador; el riesgo que queda (espacios de «p. m.» entre versiones de ICU) es un aviso recuperable en consola, sin dato equivocado. La 159 es anterior al plan: anotada en Loose ends del tablero |
+| 2026-12-10 | Standards 2.4: `crearPedido` aceptaba cualquier fecha pasada (1970) | Ignore: tras el arreglo de Spec 4 el servidor ya no recibe fecha, solo horas; las horas enormes dan error en el formulario y en el servidor caen a «ahora» |
+| 2026-12-10 | Standards 3 (juicio): el `<Pendiente>` de `detalle-pedido.tsx:189` «los datos de ejemplo no traen la fecha del pedido» sería engañoso | Ignore: sigue siendo cierto. El plan (Non-Goals) dice que la fecha de entrada a la bandeja no es necesariamente la fecha del pedido, y la fecha comprometida sigue pendiente |
+| 2026-12-10 | Spec 2: la migración también hace `set not null` | Ignore: decisión técnica dentro de la decisión 7 (agregar y llenar el campo); no cambia nada que el dueño decidió: no borra ni cambia `horas_esperando` ni otro dato, corre dos veces sin error (AC-7), y con `default now()` el código viejo de `main` sigue insertando sin el campo |
+| 2026-12-10 | Spec 2: `useAhora` avanza cada 60 s, AC-3 solo pide al recargar | Ignore: cumple AC-3 y más; técnico (D-006) |
+| 2026-12-10 | Spec 2: el servidor ignora fechas futuras y usa su hora | Ignore: reemplazado por el arreglo de Spec 4 (el servidor ya no recibe fecha) |
+| 2026-12-10 | Spec 2: la página Datos muestra fecha y hora de entrada en hora de Bogotá | Ignore: los textos fuera de la maqueta los decide Claude (plan, «Decides alone») |
+
+### Repeated / already-addressed findings
+| Date | Item | Where it was settled |
+|------|------|----------------------|
+| 2026-12-10 | Spec «Also»: Node 22.18+ vs README/AGENTS Node 20 | Mismo hallazgo que Standards 3 (Node); en Implemented arriba |
+
+Round 1 changed behaviour (two Must-fix in `crearPedido`/`construir`): round 2 is due on this round's diff only.

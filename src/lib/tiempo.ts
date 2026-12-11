@@ -21,7 +21,18 @@ export function esperaDesde(entroEl: string, ahora: number): Espera {
   return { horas, dias: Math.floor(horas / 24), pasoDe: (h) => ms > h * HORA_MS }
 }
 
-/** Fecha de entrada de un pedido que ya llevaba `horas` esperando en el momento `ahora`. */
-export function entroHace(horas: number, ahora: number): string {
-  return new Date(ahora - horas * HORA_MS).toISOString()
+/** Fecha de entrada de un pedido que ya llevaba `horas` esperando en el momento `ahora`; null si no cabe en una fecha. */
+export function entroHace(horas: number, ahora: number): string | null {
+  const fecha = new Date(ahora - horas * HORA_MS)
+  return Number.isFinite(fecha.getTime()) ? fecha.toISOString() : null
+}
+
+/**
+ * La fecha de entrada que guarda el servidor: su propio reloj (`ahora`) menos las horas del campo de demostración.
+ * No usa la fecha que arma el navegador, para que un reloj atrasado no haga que un pedido nuevo nazca con horas.
+ * Si las horas no sirven (no es un número, es negativo o no cabe en una fecha), el pedido entra en `ahora`.
+ */
+export function fechaDeEntrada(horas: unknown, ahora: number): string {
+  const ok = typeof horas === "number" && Number.isFinite(horas) && horas >= 0
+  return (ok ? entroHace(horas, ahora) : null) ?? new Date(ahora).toISOString()
 }

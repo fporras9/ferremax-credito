@@ -20,3 +20,15 @@ test("horas negativas siguen dando error", () => {
   assert.equal(filas, null)
   assert.ok(errores.horasEsperando)
 })
+
+test("las horas del formulario viajan al servidor como número, para que él ponga la fecha", () => {
+  const lleva30 = PRUEBAS.find((p) => p.nombre === "Lleva 30 h")!.borrador
+  assert.equal(construir(lleva30, AHORA).filas?.horasEsperando, 30)
+  assert.equal(construir({ ...BORRADOR_VACIO, cliente: "X", valor: "5", cupo: "30" }, AHORA).filas?.horasEsperando, 0)
+})
+
+test("un número de horas enorme da error en el campo y no rompe el formulario", () => {
+  const { filas, errores } = construir({ ...BORRADOR_VACIO, cliente: "X", valor: "5", cupo: "30", horasEsperando: "10000000000" }, AHORA)
+  assert.equal(filas, null)
+  assert.ok(errores.horasEsperando)
+})

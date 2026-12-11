@@ -11,6 +11,7 @@ import { TABLAS } from "./datos"
 import { puedeMover } from "./movimientos"
 import { completar, USUARIO_ACTUAL, type Decision, type FilasNuevas } from "./tablas"
 import { tarjetaDe } from "./tablero"
+import { fechaDeEntrada } from "./tiempo"
 
 export type Resultado<T = object> = ({ ok: true } & T) | { ok: false; mensaje: string }
 
@@ -96,11 +97,9 @@ export async function marcarEnviado(pedidoId: string): Promise<Resultado> {
 /** pedidos (y clientes, si es nuevo): agrega las filas. Devuelve el id que puso la base (E-013…). */
 export async function crearPedido(filas: FilasNuevas): Promise<Resultado<{ pedidoId: string }>> {
   try {
-    // La fecha de entrada llega del navegador (ahora − las horas del campo de demostración).
-    // Si no es una fecha o queda en el futuro, el pedido entra con la hora del servidor.
-    const ahora = Date.now()
-    const entro = Date.parse(filas.pedido.entroEl)
-    const entroEl = Number.isFinite(entro) && entro <= ahora ? new Date(entro).toISOString() : new Date(ahora).toISOString()
+    // La fecha de entrada la pone el reloj del servidor: ahora − las horas del campo de demostración.
+    // La que arma el navegador no se usa: si su reloj va atrasado, el pedido nacería con horas.
+    const entroEl = fechaDeEntrada(filas.horasEsperando, Date.now())
 
     const db = base()
     let clienteId = filas.pedido.clienteId

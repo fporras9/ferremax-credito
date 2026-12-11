@@ -6,8 +6,8 @@ Prototipo de una bandeja para aprobar pedidos a crédito de Ferremax, una empres
 
 - Next.js 16.4.6 (App Router, `cacheComponents: true`, `partialPrefetching: true` en `next.config.ts`), React 19.3, TypeScript 5.
 - Tailwind CSS 4 con componentes estilo shadcn (`src/components/ui/`, `components.json`). Arrastrar y soltar con `@dnd-kit/react`.
-- Base de datos: Supabase (Postgres) con `@supabase/supabase-js`, usada solo desde el servidor. El esquema está en `supabase/migrations/001_primeras_tablas.sql`. No hay ORM.
-- Gestor de paquetes: npm (`package-lock.json`). Node: no hay versión fija en el repo; README pide Node 20 o más nuevo.
+- Base de datos: Supabase (Postgres) con `@supabase/supabase-js`, usada solo desde el servidor. El esquema está en `supabase/migrations/001_primeras_tablas.sql` y `002_fecha_de_entrada.sql` (agrega `pedidos.entro_el`), que se corren en ese orden. No hay ORM.
+- Gestor de paquetes: npm (`package-lock.json`). Node: no hay versión fija en el repo; README pide Node 20 o más nuevo; `npm test` necesita Node 22.18+ (D-005).
 
 ## Commands
 
@@ -24,9 +24,9 @@ Prototipo de una bandeja para aprobar pedidos a crédito de Ferremax, una empres
 
 - **La base solo se toca desde el servidor.** Los módulos que la usan empiezan con `import "server-only"` o `"use server"`: `src/lib/base.ts:1`, `src/lib/datos.ts:1`, `src/lib/acciones.ts:1`. Ninguna clave llega al navegador; nunca uses `NEXT_PUBLIC_` para Supabase.
 - **La traducción snake_case ↔ camelCase vive en un solo archivo:** `deLaBase` y `aLaBase` en `src/lib/base.ts:62` y `src/lib/base.ts:93`.
-- **Cada escritura limpia la caché con `updateTag(TABLAS)`** después de guardar: `src/lib/acciones.ts:54` y las demás acciones del mismo archivo. La lectura con `"use cache"` + `cacheTag(TABLAS)` está en `src/lib/datos.ts`.
+- **Cada escritura limpia la caché con `updateTag(TABLAS)`** después de guardar: `src/lib/acciones.ts:56` y las demás acciones del mismo archivo. La lectura con `"use cache"` + `cacheTag(TABLAS)` está en `src/lib/datos.ts`.
 - **Las acciones nunca lanzan al navegador:** devuelven `{ ok: true }` o `{ ok: false, mensaje }` (`Resultado` en `src/lib/acciones.ts`). El navegador las llama con `useAcciones()` de `src/lib/en-pantalla.tsx`, que muestra «Guardando…» hasta que la base confirma.
-- **Para juntar tablas se usa `completar()`** (`src/lib/tablas/index.ts`): `src/lib/datos.ts:48`, `src/lib/acciones.ts:39`, `src/components/tablero/detalle-por-id.tsx:15`.
+- **Para juntar tablas se usa `completar()`** (`src/lib/tablas/index.ts`): `src/lib/datos.ts:48`, `src/lib/acciones.ts:40`, `src/components/tablero/detalle-por-id.tsx:15`.
 - **No se inventan reglas.** Las reglas salen de BRIEF.md (`src/lib/reglas.ts`). Lo que el brief no dice va a `PENDIENTES` (`src/lib/reglas.ts:115`) y se muestra con `<Pendiente>` (`src/components/tablero/detalle-pedido.tsx:189`, `src/components/tablero/detalle-pedido.tsx:198`).
 - **Un estado nunca va solo en color:** lleva símbolo y palabra (`src/components/tablero/marcas.tsx:2`).
 - **Un solo reloj para el tiempo de espera:** las horas, las marcas de 24/48 h y el orden salen de `pedidos.entro_el` con `esperaDesde()` (`src/lib/tiempo.ts`), con la hora actual como argumento. En pantalla la hora sale de `useAhora()` (`src/lib/en-pantalla.tsx`); en el servidor, de `Date.now()`. `horas_esperando` sigue en la base pero no se lee.
@@ -183,7 +183,7 @@ A plan's own interview can add to these lists, never remove a stop.
 
 What Claude needs to do the whole job alone with `/drive`.
 
-- A test database separate from production: missing — `.env.local` apunta al único proyecto de Supabase; hace falta un segundo proyecto (o rama de Supabase) con los datos de ejemplo de `supabase/migrations/001_primeras_tablas.sql`.
+- A test database separate from production: missing — `.env.local` apunta al único proyecto de Supabase; hace falta un segundo proyecto (o rama de Supabase) con los datos de ejemplo de `supabase/migrations/001_primeras_tablas.sql` y después `002_fecha_de_entrada.sql`.
 - A way for the agent to log in without real credentials (test accounts): ready — no hay login; el prototipo siempre actúa como U-01 (`src/lib/tablas/usuarios.ts:15`).
 - A safe place to run the app (a local test server or preview deployments): missing — `npm run dev` existe, pero usa la misma base; queda seguro cuando exista la base de prueba. Vercel podría dar previews por PR, pero no se sabe si están activas ni a qué base apuntan.
 - CI that runs tests, lint and build on every PR: missing — no hay `.github/workflows/`; hace falta un flujo que corra pruebas (`npm test`), lint, tipos y build en cada PR.

@@ -31,6 +31,8 @@ export type FilasNuevas = {
   /** null = el pedido es de un cliente que ya existe (pedido.clienteId). */
   cliente: Omit<Cliente, "id"> | null
   pedido: Omit<Pedido, "id">
+  /** Horas del campo de demostración. El servidor pone `entroEl` con su reloj desde aquí; `pedido.entroEl` solo sirve para verlo antes de guardar. */
+  horasEsperando: number
 }
 
 /** Un pedido con los datos de su cliente y su aprobación: lo que necesitan las reglas y la pantalla. */
