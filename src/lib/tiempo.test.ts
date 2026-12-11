@@ -55,6 +55,15 @@ test("un número de horas que no cabe en una fecha no da fecha (no revienta)", (
   assert.equal(entroHace(30, AHORA), hace(30 * HORA))
 })
 
+test("una fecha antes del año 1 tampoco sirve (la base no la guarda): no da fecha", () => {
+  // 1e8 h atrás cabe en JavaScript (año -9382) pero no en Postgres.
+  assert.equal(entroHace(1e8, AHORA), null)
+  const anio1 = Date.parse("0001-01-01T00:00:00.000Z")
+  const horasHastaAnio1 = Math.floor((AHORA - anio1) / HORA)
+  assert.equal(entroHace(horasHastaAnio1, AHORA), new Date(AHORA - horasHastaAnio1 * HORA).toISOString())
+  assert.equal(entroHace(horasHastaAnio1 + 1, AHORA), null)
+})
+
 test("el servidor pone la fecha de entrada con su propio reloj, desde las horas del formulario", () => {
   // El navegador va 2 h atrasado: lo que mande como fecha no importa, solo las horas.
   assert.equal(fechaDeEntrada(0, AHORA), new Date(AHORA).toISOString())
@@ -62,7 +71,7 @@ test("el servidor pone la fecha de entrada con su propio reloj, desde las horas 
 })
 
 test("si las horas no sirven, el pedido entra con la hora del servidor", () => {
-  for (const malo of [-1, Number.NaN, Infinity, 1e10, "30", undefined, null]) {
+  for (const malo of [-1, Number.NaN, Infinity, 1e10, 1e8, "30", undefined, null]) {
     assert.equal(fechaDeEntrada(malo, AHORA), new Date(AHORA).toISOString())
   }
 })

@@ -32,3 +32,9 @@ test("un número de horas enorme da error en el campo y no rompe el formulario",
   assert.equal(filas, null)
   assert.ok(errores.horasEsperando)
 })
+
+test("horas que caen antes del año 1 dan error en el campo (la base no guardaría esa fecha)", () => {
+  const { filas, errores } = construir({ ...BORRADOR_VACIO, cliente: "X", valor: "5", cupo: "30", horasEsperando: "100000000" }, AHORA)
+  assert.equal(filas, null)
+  assert.ok(errores.horasEsperando)
+})

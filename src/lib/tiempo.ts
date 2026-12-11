@@ -21,10 +21,13 @@ export function esperaDesde(entroEl: string, ahora: number): Espera {
   return { horas, dias: Math.floor(horas / 24), pasoDe: (h) => ms > h * HORA_MS }
 }
 
-/** Fecha de entrada de un pedido que ya llevaba `horas` esperando en el momento `ahora`; null si no cabe en una fecha. */
+/**
+ * Fecha de entrada de un pedido que ya llevaba `horas` esperando en el momento `ahora`;
+ * null si no cabe en una fecha que la base pueda guardar (antes del año 1, o fuera del rango de JavaScript).
+ */
 export function entroHace(horas: number, ahora: number): string | null {
   const fecha = new Date(ahora - horas * HORA_MS)
-  return Number.isFinite(fecha.getTime()) ? fecha.toISOString() : null
+  return Number.isFinite(fecha.getTime()) && fecha.getUTCFullYear() >= 1 ? fecha.toISOString() : null
 }
 
 /**

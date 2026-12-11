@@ -55,3 +55,23 @@ Append-only.
 | 2026-12-10 | Spec «Also»: Node 22.18+ vs README/AGENTS Node 20 | Mismo hallazgo que Standards 3 (Node); en Implemented arriba |
 
 Round 1 changed behaviour (two Must-fix in `crearPedido`/`construir`): round 2 is due on this round's diff only.
+
+## Review — `docs/dias-esperando` / 2026-12-10 / round 2 of the review loop on dias-esperando Phase 1, diff `12ab746...7358151`
+
+### Implemented
+| Date | Item | Change | Commit |
+|------|------|--------|--------|
+| 2026-12-10 | Should-fix · Standards 2 / Spec 4: horas entre ~5,9e7 y ~2,4e9 (p. ej. `100000000`) pasaban el formulario y el servidor; `entroHace` daba una fecha válida en JavaScript antes del año 1 («-009382-…Z») que Postgres no guarda, y el usuario veía el error de la base en vez del aviso del campo (si el cliente era nuevo, se insertaba y se borraba). También dejaba falsa la fila de round 1 «Standards 2.4» | `entroHace` (`src/lib/tiempo.ts`) devuelve `null` si la fecha cae antes del año 1, así `construir` marca «Escribe un número de horas más pequeño.» y `fechaDeEntrada` cae a «ahora». Con esto la frase de round 1 («las horas enormes dan error en el formulario y en el servidor caen a "ahora"») queda cierta. Pruebas: `tiempo.test.ts` (1e8 → null, borde exacto del año 1; `fechaDeEntrada(1e8)` → ahora), `nuevo-pedido.test.ts` (`100000000` da error en el campo) | PENDIENTE |
+
+### Declined (won't implement)
+| Date | Item | Reason |
+|------|------|--------|
+| 2026-12-10 | Spec 2: `fechaDeEntrada` convierte horas malas (-1, NaN, "30", null, 1e10) en «ahora» en vez de rechazarlas | Ignore: técnico, dentro de «decides alone»; el formulario ya rechaza esas horas antes de enviar, y el servidor solo se protege de un envío que no pasó por el formulario |
+| 2026-12-10 | Standards 2 (juicio): `FilasNuevas` lleva `entroEl` y `horasEsperando` a la vez | Ignore: tipo de transporte, documentado en `src/lib/tablas/index.ts`; `entroEl` sirve a la vista previa y el servidor usa solo las horas (round 1, Spec 4) |
+
+### Repeated / already-addressed findings
+| Date | Item | Where it was settled |
+|------|------|----------------------|
+| 2026-12-10 | Spec 4: mismo rango de horas que Postgres no acepta | Mismo hallazgo que Standards 2; en Implemented arriba |
+
+Round 2 changed behaviour (a Should-fix that touched `entroHace`, que usan el formulario y el servidor): round 3 is due on this round's diff only. No Must-fix in round 2.
